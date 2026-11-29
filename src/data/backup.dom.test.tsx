@@ -51,12 +51,12 @@ afterEach(() => {
 })
 
 describe('downloads', () => {
-  it('downloads the JSON backup as cairn-backup-<date>.json', async () => {
+  it('downloads the JSON backup as lenva-backup-<date>.json', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] })
     const { blobs, anchors } = captureDownloads()
     downloadBackup(file, '2026-11-02')
     expect(anchors).toHaveLength(1)
-    expect(anchors[0].download).toBe('cairn-backup-2026-11-02.json')
+    expect(anchors[0].download).toBe('lenva-backup-2026-11-02.json')
     expect(anchors[0].isConnected).toBe(false) // cleaned up after the click
     expect(URL.revokeObjectURL).not.toHaveBeenCalled() // revoked later, not before the download starts
     vi.runAllTimers()
@@ -69,7 +69,7 @@ describe('downloads', () => {
   it('downloads tasks as UTF-8 CSV with a BOM', async () => {
     const { blobs, anchors } = captureDownloads()
     downloadTasksCsv(file.data, '2026-11-02')
-    expect(anchors[0].download).toBe('cairn-tasks-2026-11-02.csv')
+    expect(anchors[0].download).toBe('lenva-tasks-2026-11-02.csv')
     expect(blobs[0].type).toBe('text/csv;charset=utf-8')
     const bytes = new Uint8Array(
       await new Promise<ArrayBuffer>((resolve) => {

@@ -12,7 +12,7 @@ describe('AppSplash', () => {
 
   it('is quiet at first and says so when it takes long', () => {
     render(<AppSplash />)
-    const splash = screen.getByRole('status', { name: 'Loading Cairn' })
+    const splash = screen.getByRole('status', { name: 'Loading Lenva' })
     expect(splash).not.toHaveTextContent('longer than usual')
     act(() => {
       vi.advanceTimersByTime(SLOW_SPLASH_AFTER_MS - 1)

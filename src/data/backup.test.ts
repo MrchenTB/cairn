@@ -155,9 +155,9 @@ describe('backup files', () => {
   }
 
   it('names downloads with the date', () => {
-    expect(backupFileName('2026-11-02')).toBe('cairn-backup-2026-11-02.json')
-    expect(tasksCsvFileName('2026-11-02')).toBe('cairn-tasks-2026-11-02.csv')
-    expect(backupFileName()).toMatch(/^cairn-backup-\d{4}-\d{2}-\d{2}\.json$/)
+    expect(backupFileName('2026-11-02')).toBe('lenva-backup-2026-11-02.json')
+    expect(tasksCsvFileName('2026-11-02')).toBe('lenva-tasks-2026-11-02.csv')
+    expect(backupFileName()).toMatch(/^lenva-backup-\d{4}-\d{2}-\d{2}\.json$/)
   })
 
   it('parses its own serialisation (with or without a BOM)', () => {

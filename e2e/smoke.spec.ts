@@ -91,7 +91,7 @@ test.describe('app shell (local mode)', () => {
   test('boots at /overview in local mode without console errors', async ({ page }) => {
     await openApp(page, '/')
     await expect(page).toHaveURL(/\/overview$/)
-    await expect(page).toHaveTitle('Overview · Cairn')
+    await expect(page).toHaveTitle('Overview · Lenva')
     await expect(currentCrumb(page)).toHaveText('Overview')
     // Local mode is never presented as cloud sync.
     await expect(
@@ -120,7 +120,7 @@ test.describe('app shell (local mode)', () => {
       const link = sidebar(page).getByRole('link', { name: destination.name })
       await link.click()
       await expect(page).toHaveURL(destination.url)
-      await expect(page).toHaveTitle(`${destination.crumb} · Cairn`)
+      await expect(page).toHaveTitle(`${destination.crumb} · Lenva`)
       await expect(currentCrumb(page)).toHaveText(destination.crumb)
       await expect(link).toHaveAttribute('aria-current', 'page')
       await expect(sidebar(page).locator('[aria-current="page"]')).toHaveCount(1)
@@ -159,7 +159,7 @@ test.describe('app shell (local mode)', () => {
 
     await page.goto('/definitely/not-a-page')
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
-    await expect(page).toHaveTitle('Not found · Cairn')
+    await expect(page).toHaveTitle('Not found · Lenva')
     await expect(sidebar(page)).toBeVisible() // still inside the shell
     await page.getByRole('link', { name: 'Go to Overview' }).click()
     await expect(page).toHaveURL(/\/overview$/)

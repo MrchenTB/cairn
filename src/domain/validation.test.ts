@@ -214,9 +214,9 @@ describe('parseBackupFile', () => {
     expect(unreadable.ok && unreadable.value.preferences).toBeNull()
   })
 
-  it('rejects files that are not Cairn backups', () => {
+  it('rejects files that are not Lenva backups', () => {
     for (const input of [null, undefined, 42, 'text', [], {}, { app: 'other', formatVersion: 1 }]) {
-      expect(errorOf(parseBackupFile(input))).toBe("This file isn't a Cairn backup.")
+      expect(errorOf(parseBackupFile(input))).toBe("This file isn't a Lenva backup.")
     }
   })
 

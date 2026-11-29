@@ -289,7 +289,7 @@ test.describe('auth requests that fail', () => {
       await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key!, value])
       await page.goto('/overview')
       await expect(page, value).toHaveURL(/\/login$/)
-      await expect(page.getByRole('heading', { name: 'Welcome to Cairn' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Welcome to Lenva' })).toBeVisible()
     }
     await submitSignIn(page, email)
     await expect(page).not.toHaveURL(/\/login/)
@@ -391,7 +391,7 @@ test.describe('auth requests that hang', () => {
       times: 4,
     })
     await page.reload()
-    const splash = page.getByRole('status', { name: 'Loading Cairn' })
+    const splash = page.getByRole('status', { name: 'Loading Lenva' })
     await expect(splash).toBeVisible()
     await expect(splash).not.toContainText('longer than usual')
     await page.clock.fastForward('00:11')
@@ -403,13 +403,13 @@ test.describe('auth requests that hang', () => {
       .poll(
         async () => {
           await page.clock.fastForward('00:31')
-          return page.getByRole('heading', { name: 'Can’t reach Cairn' }).isVisible()
+          return page.getByRole('heading', { name: 'Can’t reach Lenva' }).isVisible()
         },
         { timeout: 20_000 },
       )
       .toBe(true)
     await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/list$`))
-    await expect(page.getByRole('heading', { name: 'Welcome to Cairn' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Welcome to Lenva' })).toHaveCount(0)
     expect((await storedSession(page))?.refresh_token).toBeTruthy()
 
     // The server answers again: back to the page that was open, with its data.
@@ -425,10 +425,10 @@ test.describe('auth requests that hang', () => {
       )
       .toBe(true)
     await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/list$`))
-    await expect(page.getByRole('heading', { name: 'Can’t reach Cairn' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Can’t reach Lenva' })).toHaveCount(0)
   })
 
-  test('auth server down at startup with a long expired token: cannot reach Cairn (not sign-in), session kept, back when it answers', async ({
+  test('auth server down at startup with a long expired token: cannot reach Lenva (not sign-in), session kept, back when it answers', async ({
     page,
   }) => {
     await page.clock.install()
@@ -448,12 +448,12 @@ test.describe('auth requests that hang', () => {
       .poll(
         async () => {
           await page.clock.fastForward('00:10')
-          return page.getByRole('heading', { name: 'Can’t reach Cairn' }).isVisible()
+          return page.getByRole('heading', { name: 'Can’t reach Lenva' }).isVisible()
         },
         { timeout: 30_000 },
       )
       .toBe(true)
-    await expect(page.getByRole('heading', { name: 'Welcome to Cairn' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Welcome to Lenva' })).toHaveCount(0)
     await expect(page.getByText('Kept project')).toHaveCount(0) // nothing shown until confirmed
     expect((await storedSession(page))?.refresh_token).toBeTruthy()
 
@@ -469,7 +469,7 @@ test.describe('auth requests that hang', () => {
       )
       .toBe(true)
     await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/list$`))
-    await expect(page.getByRole('heading', { name: 'Can’t reach Cairn' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Can’t reach Lenva' })).toHaveCount(0)
   })
 })
 
@@ -490,7 +490,7 @@ test.describe('a session that ends while work is open', () => {
     await tab.close()
 
     await expect(page).toHaveURL(/\/login/)
-    await expect(page.getByRole('heading', { name: 'Welcome to Cairn' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Welcome to Lenva' })).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByRole('alertdialog')).toHaveCount(0)
     await expect(toast(page, /not found/i)).toHaveCount(0)
@@ -528,7 +528,7 @@ test.describe('a session that ends while work is open', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
 
     await expect(page).toHaveURL(/\/login/, { timeout: 15_000 })
-    await expect(page.getByRole('heading', { name: 'Welcome to Cairn' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Welcome to Lenva' })).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByRole('alertdialog')).toHaveCount(0)
     await expect(page.getByText('Secret plans')).toHaveCount(0)

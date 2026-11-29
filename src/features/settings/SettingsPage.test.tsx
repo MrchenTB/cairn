@@ -148,7 +148,7 @@ describe('SettingsPage: Account', () => {
       expect(screen.getByText('ada@example.com')).toBeInTheDocument()
 
       await user.click(screen.getByRole('button', { name: 'Sign out' }))
-      const dialog = await screen.findByRole('alertdialog', { name: 'Sign out of Cairn?' })
+      const dialog = await screen.findByRole('alertdialog', { name: 'Sign out of Lenva?' })
       await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
       await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
       expect(signOut).not.toHaveBeenCalled()
@@ -358,7 +358,7 @@ describe('SettingsPage: exports', () => {
     await user.click(screen.getByRole('button', { name: 'Export JSON backup' }))
 
     expect(anchors).toHaveLength(1)
-    expect(anchors[0].download).toMatch(/^cairn-backup-\d{4}-\d{2}-\d{2}\.json$/)
+    expect(anchors[0].download).toMatch(/^lenva-backup-\d{4}-\d{2}-\d{2}\.json$/)
     const file = JSON.parse(await blobText(blobs[0])) as BackupFile
     expect(file.app).toBe('cairn')
     expect(file.data.projects.map((p) => p.name)).toEqual(['Research'])
@@ -593,7 +593,7 @@ describe('SettingsPage: exports', () => {
 
     await user.click(screen.getByRole('button', { name: 'Export tasks CSV' }))
 
-    expect(anchors[0].download).toMatch(/^cairn-tasks-\d{4}-\d{2}-\d{2}\.csv$/)
+    expect(anchors[0].download).toMatch(/^lenva-tasks-\d{4}-\d{2}-\d{2}\.csv$/)
     const csv = await blobText(blobs[0])
     expect(csv).toContain('Interview users')
     expect(csv).toContain('Write brief')
@@ -608,7 +608,7 @@ describe('SettingsPage: exports', () => {
 
     expect(success).toHaveBeenCalledWith('Backup exported', {
       description: expect.stringMatching(
-        /^cairn-backup-\d{4}-\d{2}-\d{2}\.json · no projects or tasks yet · saved data as of Today, \d{1,2}:\d{2} [AP]M\.$/,
+        /^lenva-backup-\d{4}-\d{2}-\d{2}\.json · no projects or tasks yet · saved data as of Today, \d{1,2}:\d{2} [AP]M\.$/,
       ),
     })
   })

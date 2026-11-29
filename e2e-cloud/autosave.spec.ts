@@ -261,7 +261,7 @@ test.describe('autosave in cloud mode', () => {
     // Signing out on purpose names what is lost, and removes it.
     await page.goto('/settings/account')
     await page.getByRole('button', { name: 'Sign out' }).click()
-    const prompt = page.getByRole('alertdialog', { name: 'Sign out of Cairn?' })
+    const prompt = page.getByRole('alertdialog', { name: 'Sign out of Lenva?' })
     await expect(prompt).toContainText('1 unsaved text in your tasks will be discarded.')
     await prompt.getByRole('button', { name: 'Sign out' }).click()
     await expect(page).toHaveURL(/\/login/)

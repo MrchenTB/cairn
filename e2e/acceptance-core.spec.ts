@@ -410,7 +410,7 @@ test.describe('AC-1: first run', () => {
     await expect(page).toHaveURL(/\/overview$/)
 
     // Overview: welcome + one clear next step, no zero-filled dashboard.
-    await expect(page.getByRole('heading', { name: 'Plan clearly. Work simply.' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Less managing. More doing.' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Create project' })).toBeVisible()
     // Shell (§4.1): sidebar with the four destinations, an honest local-mode indicator, Settings.
     const side = sidebar(page)
@@ -1245,7 +1245,7 @@ test.describe('page specs', () => {
     const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' })
     await expect(crumbs.getByRole('link', { name: 'Projects' })).toBeVisible()
     await expect(crumbs.getByText('Research')).toHaveAttribute('aria-current', 'page')
-    await expect(page).toHaveTitle('Research · Cairn')
+    await expect(page).toHaveTitle('Research · Lenva')
 
     // Collapse (button, then the "[" key), the choice survives a reload, links keep their names.
     await side.getByRole('button', { name: 'Collapse sidebar' }).click()
