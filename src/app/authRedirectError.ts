@@ -5,7 +5,7 @@
  * startup URL is read once in main.tsx and the sign-in page explains what happened.
  *
  * The URL text itself (`error_description`) is never shown: anyone can craft such a link, so
- * the message is always Cairn's own copy.
+ * the message is always the app's own copy.
  */
 
 export const EXPIRED_LINK_MESSAGE =

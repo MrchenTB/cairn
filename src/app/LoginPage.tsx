@@ -241,7 +241,7 @@ function CredentialsForm({ mode, onModeChange }: CredentialsFormProps) {
         </Button>
       </form>
       <p className="mt-5 text-center text-ui text-fg-secondary">
-        {mode === 'sign-in' ? 'New to Cairn?' : 'Already have an account?'}{' '}
+        {mode === 'sign-in' ? 'New to Lenva?' : 'Already have an account?'}{' '}
         <button
           type="button"
           onClick={() => switchMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')}
@@ -257,7 +257,7 @@ function CredentialsForm({ mode, onModeChange }: CredentialsFormProps) {
 /**
  * /login — Supabase email + password. Local mode has no accounts and redirects to /overview;
  * a signed-in user goes back to the page they originally asked for. The page title names the
- * current form ("Welcome to Cairn" / "Create your account").
+ * current form ("Welcome to Lenva" / "Create your account").
  */
 export function LoginPage() {
   const { mode, status } = useAuth()
@@ -269,7 +269,7 @@ export function LoginPage() {
   // Outside the app shell nothing else names the page (after sign-out it still said "Settings").
   useEffect(() => {
     if (showsForm)
-      document.title = `${formMode === 'sign-in' ? 'Sign in' : 'Create account'} · Cairn`
+      document.title = `${formMode === 'sign-in' ? 'Sign in' : 'Create account'} · Lenva`
   }, [showsForm, formMode])
 
   if (mode === 'local') return <Navigate to="/overview" replace />
@@ -279,8 +279,8 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      title={formMode === 'sign-in' ? 'Welcome to Cairn' : 'Create your account'}
-      subtitle="Plan clearly. Work simply."
+      title={formMode === 'sign-in' ? 'Welcome to Lenva' : 'Create your account'}
+      subtitle="Less managing. More doing."
     >
       <CredentialsForm mode={formMode} onModeChange={setFormMode} />
     </AuthLayout>

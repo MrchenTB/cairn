@@ -133,7 +133,7 @@ const MISSING_SCHEMA_CODES = new Set([
   '42883',
 ])
 export const MISSING_SCHEMA_MESSAGE =
-  "The database isn't set up for Cairn yet. Apply the Supabase migration (see the README), then reload."
+  "The database isn't set up for Lenva yet. Apply the Supabase migration (see the README), then reload."
 
 /** Transient server conditions: sending the same request again usually works. */
 const TRANSIENT_MESSAGES: Record<string, string> = {

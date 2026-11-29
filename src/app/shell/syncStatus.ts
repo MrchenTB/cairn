@@ -68,7 +68,7 @@ export function deriveSyncStatus(mode: DataMode, sync: SyncState): SyncStatus {
       kind: 'stale',
       label: "Couldn't sync",
       title: "Couldn't refresh from the cloud",
-      detail: `${sync.lastError.message} Your saved data is safe; Cairn will try again automatically.`,
+      detail: `${sync.lastError.message} Your saved data is safe; Lenva will try again automatically.`,
       canRetry: false,
     }
   }

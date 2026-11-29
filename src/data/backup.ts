@@ -53,14 +53,14 @@ function localToday(): ISODate {
   return todayInTimeZone(getBrowserTimeZone())
 }
 
-/** `cairn-backup-YYYY-MM-DD.json` */
+/** `lenva-backup-YYYY-MM-DD.json` */
 export function backupFileName(today: ISODate = localToday()): string {
-  return `cairn-backup-${today}.json`
+  return `lenva-backup-${today}.json`
 }
 
-/** `cairn-tasks-YYYY-MM-DD.csv` */
+/** `lenva-tasks-YYYY-MM-DD.csv` */
 export function tasksCsvFileName(today: ISODate = localToday()): string {
-  return `cairn-tasks-${today}.csv`
+  return `lenva-tasks-${today}.csv`
 }
 
 /**
@@ -144,12 +144,12 @@ export function downloadTextFile(fileName: string, text: string, mimeType: strin
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-/** Downloads `cairn-backup-YYYY-MM-DD.json`. */
+/** Downloads `lenva-backup-YYYY-MM-DD.json`. */
 export function downloadBackup(file: BackupFile, today?: ISODate): void {
   downloadTextFile(backupFileName(today), serializeBackup(file), 'application/json')
 }
 
-/** Downloads `cairn-tasks-YYYY-MM-DD.csv`. */
+/** Downloads `lenva-tasks-YYYY-MM-DD.csv`. */
 export function downloadTasksCsv(data: Parameters<typeof buildTasksCsv>[0], today?: ISODate): void {
   downloadTextFile(tasksCsvFileName(today), buildTasksCsv(data), 'text/csv;charset=utf-8')
 }
@@ -164,7 +164,7 @@ export function parseBackupText(text: string): Result<BackupFile> {
       ok: false,
       error: {
         kind: 'validation',
-        message: "This file isn't valid JSON, so it can't be a Cairn backup.",
+        message: "This file isn't valid JSON, so it can't be a Lenva backup.",
       },
     }
   }
@@ -182,14 +182,14 @@ function readText(file: Blob): Promise<string> {
   })
 }
 
-/** Reads an uploaded file (e.g. from <input type="file">) and validates it as a Cairn backup. */
+/** Reads an uploaded file (e.g. from <input type="file">) and validates it as a Lenva backup. */
 export async function readBackupFile(file: Blob): Promise<Result<BackupFile>> {
   if (file.size > MAX_BACKUP_FILE_BYTES) {
     return {
       ok: false,
       error: {
         kind: 'validation',
-        message: 'This file is too large to be a Cairn backup (max 25 MB).',
+        message: 'This file is too large to be a Lenva backup (max 25 MB).',
       },
     }
   }

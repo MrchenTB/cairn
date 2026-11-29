@@ -28,15 +28,15 @@ export function SessionUnreachable() {
   }, [actions])
 
   useEffect(() => {
-    document.title = 'Can’t reach Cairn · Cairn'
+    document.title = 'Can’t reach Lenva · Lenva'
   }, [])
 
   return (
-    <AuthLayout title="Can’t reach Cairn" subtitle="Plan clearly. Work simply.">
+    <AuthLayout title="Can’t reach Lenva" subtitle="Less managing. More doing.">
       <div className="flex flex-col items-center text-center" role="status">
         <WifiOff className="size-6 text-fg-tertiary" strokeWidth={1.5} aria-hidden />
         <p className="mt-3 text-ui text-fg-secondary">
-          You’re still signed in on this device, but the server didn’t answer. Cairn keeps trying
+          You’re still signed in on this device, but the server didn’t answer. Lenva keeps trying
           and continues by itself once the connection is back.
         </p>
         <Button

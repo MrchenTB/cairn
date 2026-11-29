@@ -72,7 +72,7 @@ let client: SupabaseClient | null = null
 export function getSupabaseClient(): SupabaseClient {
   if (client) return client
   const config = getSupabaseConfig()
-  if (!config) throw new Error('Supabase is not configured: Cairn is running in local data mode.')
+  if (!config) throw new Error('Supabase is not configured: Lenva is running in local data mode.')
   dropUnreadableStoredSession()
   client = createClient(config.url, config.key, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },

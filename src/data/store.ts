@@ -2744,7 +2744,7 @@ function reportUnreadableLocalData({ backupKey, raw }: UnreadableLocalData): voi
       label: 'Download copy',
       onClick: () =>
         downloadTextFile(
-          `cairn-unreadable-data-${todayInTimeZone(getBrowserTimeZone())}.json`,
+          `lenva-unreadable-data-${todayInTimeZone(getBrowserTimeZone())}.json`,
           raw,
           'application/json',
         ),

@@ -10,7 +10,7 @@ export interface LoginRedirectState {
 
 /**
  * Protects the app. Local mode: always signed in. Supabase mode: splash while the session is
- * restored, a "Can't reach Cairn" screen with Try again when the server did not answer, /login
+ * restored, a "Can't reach Lenva" screen with Try again when the server did not answer, /login
  * (remembering the intended URL) when signed out. Loading/clearing the
  * workspace on sign-in/out is done by the auth store.
  */
