@@ -114,19 +114,19 @@ describe('LoginPage', () => {
 
   it('names the current form in the heading and the document title; switching starts at Email', async () => {
     signedOut()
-    document.title = 'Settings · Cairn' // e.g. right after signing out from Settings
+    document.title = 'Settings · Lenva' // e.g. right after signing out from Settings
     const { user } = renderUI(<LoginPage />, { route: '/login' })
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Welcome to Cairn')
-    expect(document.title).toBe('Sign in · Cairn')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Welcome to Lenva')
+    expect(document.title).toBe('Sign in · Lenva')
 
     await user.click(screen.getByRole('button', { name: 'Create an account' }))
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Create your account')
-    expect(document.title).toBe('Create account · Cairn')
+    expect(document.title).toBe('Create account · Lenva')
     expect(screen.getByLabelText('Email')).toHaveFocus()
 
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Welcome to Cairn')
-    expect(document.title).toBe('Sign in · Cairn')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Welcome to Lenva')
+    expect(document.title).toBe('Sign in · Lenva')
   })
 
   it('explains an expired reset / confirmation link once, then forgets it', async () => {

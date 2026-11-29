@@ -945,7 +945,7 @@ test.describe('Settings', () => {
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'Export JSON backup' }).click(),
     ])
-    expect(json.suggestedFilename()).toMatch(/^cairn-backup-\d{4}-\d{2}-\d{2}\.json$/)
+    expect(json.suggestedFilename()).toMatch(/^lenva-backup-\d{4}-\d{2}-\d{2}\.json$/)
     const backup = JSON.parse(await downloadText(json)) as {
       app: string
       formatVersion: number
@@ -970,7 +970,7 @@ test.describe('Settings', () => {
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'Export tasks CSV' }).click(),
     ])
-    expect(csv.suggestedFilename()).toMatch(/^cairn-tasks-\d{4}-\d{2}-\d{2}\.csv$/)
+    expect(csv.suggestedFilename()).toMatch(/^lenva-tasks-\d{4}-\d{2}-\d{2}\.csv$/)
     const text = await downloadText(csv)
     expect(text.charCodeAt(0)).toBe(0xfeff) // a BOM, so Excel reads the UTF-8 text correctly
     const lines = text.slice(1).trimEnd().split('\r\n')
@@ -1005,7 +1005,7 @@ test.describe('Settings', () => {
       buffer: Buffer.from(JSON.stringify({ hello: 'world' })),
     })
     await expect(alert).toContainText('Couldn\'t import "other.json"')
-    await expect(alert).toContainText("isn't a Cairn backup")
+    await expect(alert).toContainText("isn't a Lenva backup")
 
     // A real backup with damaged rows: each problem is listed.
     const [json] = await Promise.all([

@@ -403,7 +403,7 @@ describe('OverviewPage active projects', () => {
     ).toBeInTheDocument()
     expect(metrics().active).toBe('0')
     // A workspace with only completed/archived projects is not "empty": no welcome screen.
-    expect(screen.queryByText('Plan clearly. Work simply.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Less managing. More doing.')).not.toBeInTheDocument()
   })
 
   it('offers New project in the header', async () => {
@@ -630,7 +630,7 @@ describe('OverviewPage empty and failure states', () => {
   it('welcomes an empty workspace and creates the first project', async () => {
     await seedWorkspace({})
     const { user } = renderOverview()
-    expect(screen.getByRole('heading', { name: 'Plan clearly. Work simply.' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Less managing. More doing.' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Active projects' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Create project' }))
     expect(useUIStore.getState().projectDialog).toEqual({ mode: 'create' })
@@ -670,7 +670,7 @@ describe('OverviewPage empty and failure states', () => {
     await user.click(screen.getByRole('button', { name: 'Retry' }))
     // Local mode reloads (an empty workspace here), so the welcome appears.
     expect(
-      await screen.findByRole('heading', { name: 'Plan clearly. Work simply.' }),
+      await screen.findByRole('heading', { name: 'Less managing. More doing.' }),
     ).toBeInTheDocument()
   })
 })

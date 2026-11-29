@@ -58,7 +58,7 @@ export function OverviewPage() {
 }
 
 function WelcomeMark({ className }: { className?: string }) {
-  return <LogoMark size={24} className={className} />
+  return <LogoMark size={24} tone="brand" className={className} />
 }
 
 function Overview() {
@@ -93,7 +93,7 @@ function Overview() {
         <PageHeader title="Overview" />
         <EmptyState
           icon={WelcomeMark}
-          title="Plan clearly. Work simply."
+          title="Less managing. More doing."
           description="Start with a project, then see its tasks as a list, a board or a Gantt chart."
           action={
             <Button variant="primary" size="md" onClick={newProject}>

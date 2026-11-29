@@ -371,7 +371,7 @@ test.describe('main flows', () => {
     await expect.poll(() => loads).toBe(1)
     await expect(page.getByRole('complementary', { name: 'Sidebar' })).toBeVisible()
     await page.getByRole('link', { name: 'Timeline' }).first().click()
-    await expect(page.getByRole('main')).toContainText('A new version of Cairn is available', {
+    await expect(page.getByRole('main')).toContainText('A new version of Lenva is available', {
       timeout: 15_000,
     })
     expect(loads).toBe(1)

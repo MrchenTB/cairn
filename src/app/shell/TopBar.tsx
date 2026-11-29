@@ -20,7 +20,7 @@ function Breadcrumbs({ className }: { className?: string }) {
   const current = crumbs.at(-1)?.label
 
   useEffect(() => {
-    document.title = current ? `${current} · Cairn` : 'Cairn'
+    document.title = current ? `${current} · Lenva` : 'Lenva'
   }, [current])
 
   return (

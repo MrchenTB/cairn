@@ -16,7 +16,7 @@ export function AppSplash() {
   return (
     <div
       role="status"
-      aria-label="Loading Cairn"
+      aria-label="Loading Lenva"
       className="grid h-dvh place-content-center justify-items-center gap-3 bg-app text-fg-tertiary"
     >
       <LogoMark size={28} className="opacity-60 motion-safe:animate-fade-in-delayed" />

@@ -17,7 +17,7 @@ function describe(error: unknown, offline: boolean): { title: string; message: s
   }
   if (STALE_CHUNK.test(text)) {
     return {
-      title: 'A new version of Cairn is available',
+      title: 'A new version of Lenva is available',
       message: 'Reload the page to continue.',
     }
   }

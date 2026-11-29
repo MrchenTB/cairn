@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import { LogoMark } from '@/components/brand/Logo'
+import { BRAND_NAME } from '@/components/brand/brand'
 
 export interface AuthLayoutProps {
   title: ReactNode
@@ -14,7 +15,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
     <main className="flex min-h-dvh flex-col items-center justify-center bg-app px-4 py-12">
       <div className="w-full max-w-[380px]">
         <div className="mb-6 flex flex-col items-center text-center">
-          <LogoMark tone="brand" size={40} title="Cairn" />
+          <LogoMark tone="brand" size={40} title={BRAND_NAME} />
           <h1 className="mt-4 text-title font-semibold tracking-(--letter-spacing-title) text-fg">
             {title}
           </h1>

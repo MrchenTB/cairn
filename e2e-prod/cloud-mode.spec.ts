@@ -243,7 +243,7 @@ test('wrong password, sign-in, back to the deep link, sign-out', async ({ page, 
   await simulateSupabase(page, requests)
   await page.goto('/projects/00000000-0000-4000-8000-000000000000/list?task=abc')
   await expect(page).toHaveURL(/\/login$/)
-  await expect(page.getByRole('heading', { name: 'Welcome to Cairn' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Welcome to Lenva' })).toBeVisible()
   await expect(page.getByRole('button', { name: /Sync status/ })).toHaveCount(0)
 
   await page.getByLabel('Email').fill('me@example.test')

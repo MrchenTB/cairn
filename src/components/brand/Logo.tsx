@@ -1,73 +1,55 @@
 import { cn } from '@/lib/utils'
+import { BRAND_NAME } from './brand'
 
 /**
- * Three tilted, offset stones in a 24×24 box: [cx, cy, rx, ry, rotation°]. Deliberately unlike
- * the priority glyph (straight, centred bars). Keep public/favicon.svg in sync.
+ * The Lenva mark, traced from the owner's source art in logo/ (an "L" whose foot ends in a 45°
+ * cut, and a right triangle beside it). Units: the mark is 76 × 80; the viewBox centres it in an
+ * 80 × 80 square so `size` stays a square box. Keep public/favicon.svg in sync.
  */
-const STONES = [
-  [12, 18.6, 10, 3.4, -4],
-  [10.4, 11, 7.2, 3, 7],
-  [13.4, 4.3, 4.6, 2.6, -10],
-] as const
-
-function Stones() {
-  return STONES.map(([cx, cy, rx, ry, rotate]) => (
-    <ellipse key={cy} cx={cx} cy={cy} rx={rx} ry={ry} transform={`rotate(${rotate} ${cx} ${cy})`} />
-  ))
-}
+const L_PATH = 'M0 0H26.5V53.25H76L49.25 80H0Z'
+const TRIANGLE_PATH = 'M38 0H76L38 38Z'
+const VIEW_BOX = '-2 0 80 80'
 
 export interface LogoMarkProps {
-  /** Pixel size of the square mark. */
+  /** Pixel size of the square box (the mark is as tall as the box). */
   size?: number
-  /** `mono` = stones in currentColor (sidebar, print); `brand` = stones on an accent tile. */
+  /**
+   * `mono` = the whole mark in currentColor (the loading splash); `brand` = the "L" in the
+   * primary text colour and the triangle in the brand violet (`--brand-mark`), as in the source art.
+   */
   tone?: 'mono' | 'brand'
   className?: string
-  /** Accessible name; omit when the mark sits next to visible "Cairn" text. */
+  /** Accessible name; omit when the mark sits next to visible "Lenva" text. */
   title?: string
 }
 
-/** The Cairn mark: a small balanced stack of stones. */
 export function LogoMark({ size = 20, tone = 'mono', className, title }: LogoMarkProps) {
   const a11y = title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true as const }
-  if (tone === 'brand') {
-    return (
-      <svg
-        viewBox="0 0 32 32"
-        width={size}
-        height={size}
-        className={cn('shrink-0', className)}
-        {...a11y}
-      >
-        <rect width="32" height="32" rx="8" fill="var(--accent)" />
-        <g fill="var(--accent-fg)" transform="translate(2.4 2.6) scale(1.13)">
-          <Stones />
-        </g>
-      </svg>
-    )
-  }
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox={VIEW_BOX}
       width={size}
       height={size}
       fill="currentColor"
-      className={cn('shrink-0', className)}
+      className={cn('shrink-0', tone === 'brand' && 'text-fg', className)}
+      data-logo-mark={tone}
       {...a11y}
     >
-      <Stones />
+      <path d={L_PATH} />
+      <path d={TRIANGLE_PATH} fill={tone === 'brand' ? 'var(--brand-mark)' : undefined} />
     </svg>
   )
 }
 
 export interface LogoProps extends Omit<LogoMarkProps, 'title'> {
-  /** Show the "Cairn" wordmark next to the mark (default true). */
+  /** Show the "Lenva" wordmark next to the mark (default true). */
   wordmark?: boolean
   wordmarkClassName?: string
 }
 
-/** Mark + wordmark. Monochrome by default so it inherits the surrounding text colour. */
+/** Mark + wordmark. The wordmark is live text in the UI font, so the mark itself stays silent. */
 export function Logo({ wordmark = true, wordmarkClassName, className, ...markProps }: LogoProps) {
-  if (!wordmark) return <LogoMark title="Cairn" className={className} {...markProps} />
+  if (!wordmark) return <LogoMark title={BRAND_NAME} className={className} {...markProps} />
   return (
     <span className={cn('inline-flex items-center gap-2', className)}>
       <LogoMark {...markProps} />
@@ -77,7 +59,7 @@ export function Logo({ wordmark = true, wordmarkClassName, className, ...markPro
           wordmarkClassName,
         )}
       >
-        Cairn
+        {BRAND_NAME}
       </span>
     </span>
   )

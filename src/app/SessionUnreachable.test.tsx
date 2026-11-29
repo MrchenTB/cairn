@@ -43,7 +43,7 @@ describe('a server that cannot be reached at startup', () => {
   it('says so instead of showing sign-in, and shows no data', async () => {
     unreachable()
     const { router } = renderApp('/projects/p1/list')
-    expect(await screen.findByRole('heading', { name: 'Can’t reach Cairn' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Can’t reach Lenva' })).toBeInTheDocument()
     expect(screen.queryByText('Workspace')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/projects/p1/list') // not sent to /login
@@ -75,7 +75,7 @@ describe('a server that cannot be reached at startup', () => {
   it('the sign-in page shows the same screen, not the form', async () => {
     unreachable()
     renderApp('/login')
-    expect(await screen.findByRole('heading', { name: 'Can’t reach Cairn' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Can’t reach Lenva' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
   })
 

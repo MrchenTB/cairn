@@ -56,7 +56,7 @@ test.describe('user text is always text', () => {
 
     // document.title: the crumb is the project name, as a plain string.
     await page.goto('/projects/p1/list')
-    await expect.poll(() => page.title()).toBe(`Project ${XSS} · Cairn`)
+    await expect.poll(() => page.title()).toBe(`Project ${XSS} · Lenva`)
     expect(await page.evaluate(() => document.querySelector('title')?.childElementCount)).toBe(0)
     await expectNoInjection(page, 'title')
   })

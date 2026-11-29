@@ -4,6 +4,8 @@
 
 ## D1 — 產品名稱：Cairn
 
+> 2026-11 更名為 Lenva，見 D43。以下保留當時的紀錄。
+
 - **決定**：產品命名為 **Cairn**（石堆路標：沿路標記里程碑、指出方向），標語沿用 PRD 的 _Plan clearly. Work simply._；Logo 為自繪的幾何石堆圖形。
 - **理由**：PRD 要求使用自己的名稱與圖示、不得使用 Linear 商標。名稱集中在少數常數與 `Logo` 元件，日後可輕易更換。
 
@@ -267,3 +269,18 @@
 - **隱藏／顯示與調整寬度**：外層盒就是可見的窗格寬度，所以 200ms 動畫中線條每一格都跟著寬度收合或展開，不需要另外計算；隱藏後 `LeftCell` 不渲染，線條也一起消失。拖曳窗格分隔線改變寬度時同理。
 - **階段標題**：階段標題本身有 `bg-muted` 底色，上一列的線與標題的底色交界在同一條邊上，看起來是一條邊，不是兩條。標題的線與其他列相同，不加粗也不加深。
 - **取捨**：最後一列下方也有一條線（與 List 相同），之後的空白區不畫。不做斑馬紋，也不在時間軸上加列線，以免與日期格線和長條競爭。不動資料庫、沒有 migration。
+
+## D43 — 對外品牌更名為 Lenva，內部識別保留 cairn
+
+- **背景**：擁有者決定把產品名稱從 Cairn 改為 **Lenva**（源自 Lean：去除不必要的複雜性），並選定新 Logo，原始圖檔放在專案根目錄 `logo/`。這是品牌識別更新，不是 UI 重新設計：功能、架構、design tokens、互動與資料相容性都不變。
+- **名稱與文案**：一律寫作 **Lenva**。標語 **Less managing. More doing.** 取代 _Plan clearly. Work simply._，出現在原本放標語的位置（登入頁與 Can't reach 頁的副標、Overview 的歡迎空狀態、Settings → About）。產品描述 _Lenva is a lightweight, intuitive personal project manager designed to help you plan clearly and work with less friction._ 用於 `index.html` 的 meta description 與 README。文案集中在 `src/components/brand/brand.ts`（`BRAND_NAME`、`BRAND_TAGLINE`），`features/settings/about.ts` 從這裡取值；其他句子裡的名稱直接寫成文字。
+- **Logo 素材**：`logo/` 有四張不透明背景的 PNG：深色底的完整版（`logo.png`）與只有圖形的版本（`logo3.png`），淺色底的完整版（`logo4.png`）與只有圖形的版本（`logo2.png`）。圖形只由直線與 45° 斜邊組成（一個底部右端斜切的「L」與右上的直角三角形），所以用原圖的抗鋸齒邊緣量出頂點後轉成 SVG，再點陣化與原圖逐像素比對（與 `logo3.png` 的 RMSE 約 5/255，差異只在邊緣抗鋸齒），沒有重新設計、拉伸或改比例。座標（高 80 單位）：L `M0 0H26.5V53.25H76L49.25 80H0Z`、三角形 `M38 0H76L38 38Z`。三角形右緣與 L 底部右端對齊、筆畫寬一致。原始 PNG 保留在 `logo/` 作為來源，不進入建置。
+- **顏色**：L 用 `currentColor`；`tone="brand"` 時套 `text-fg`，因為原圖的 L 色（淺 `#25262C`／深 `#EEEEF3`）與 `--fg-primary`（`#242631`／`#e8e9f1`）幾乎相同。三角形用新增的 token `--brand-mark`，值取自原圖：淺色 `#7672c0`、深色 `#9894e2`。這是唯一新增的 token，既有的 accent 與其他 token 都沒改；原圖的紫色本來就與 accent（`#686ac3`／`#9093e8`）同一色系。`tone="mono"` 整個圖形都用 `currentColor`（只有載入畫面使用）。不使用 CSS filter 或 invert。
+- **元件**：`LogoMark` 的 API（`size`、`tone`、`title`、`className`）不變，只換圖形；`viewBox` 為 `-2 0 80 80`，讓 76 × 80 的圖形置中在正方形內，`size` 仍是正方形邊長，圖形高度等於 `size`。品牌名稱用 UI 字型的即時文字，不用圖片字標，在任何尺寸都清晰。旁邊已有可見的「Lenva」時圖形 `aria-hidden`；單獨出現時（登入頁）`role="img"`、名稱 Lenva。
+- **尺寸**：Sidebar 展開與收合都是 18px（原本 20／18；新圖形筆畫較粗，18px 與 15px 字標的比例較協調），Header 高度不變。登入頁 40px，不加底色方塊。Settings → About 18px。Overview 歡迎空狀態 24px（沿用空狀態的 tertiary 顏色，三角形保留品牌紫）。
+- **Favicon**：`public/favicon.svg` 是 32 × 32、圓角 7 的深色底（`#18191d`，取自原圖深色版的背景），上面是淺色 L 與 `#9894e2` 三角形，約佔 69% 高度。深色底讓它在淺色與深色分頁列都清楚，16px 時仍能辨識 L 與三角形。只用 SVG，與之前相同；不加 PNG、apple-touch-icon 或 manifest（這次不引入 PWA）。
+- **下載檔名**：新匯出的備份與 CSV 改為 `lenva-backup-YYYY-MM-DD.json`、`lenva-tasks-YYYY-MM-DD.csv`，本機資料無法讀取時的救援檔改為 `lenva-unreadable-data-…json`。匯入只看檔案內容，不看檔名，所以舊的 `cairn-backup-…json` 照樣可以匯入（Import 的說明寫「a Lenva or Cairn backup」）。
+- **刻意保留的內部識別**：所有 `localStorage`／`sessionStorage` 鍵（`cairn:local:workspace:v1`、`cairn:ui-prefs`、`cairn:project-views`、`cairn:gantt-*`、`cairn:list:*`、`cairn:timeline-*`、`cairn:task-drafts:v1`、`cairn:last-backup`、`cairnTaskDepth` 等）、備份標頭 `app: 'cairn'` 與 `formatVersion`、`window.__cairnTest`、toast id、CSS keyframes 名稱、`[cairn]` console 前綴、`package.json` 的 `name`、`CAIRN_*` 環境變數、資料庫結構與 `verify.sql` 的檢查名稱、`index.html` 主題腳本（內容不變，CSP hash 不變）。理由：改名等於讓既有資料、偏好、草稿與備份失聯，或需要額外的搬遷程式，卻對使用者沒有任何好處。Supabase Auth 的 session 存在 supabase-js 預設的 `sb-<ref>-auth-token`，與品牌無關，所以更名不會登出。`src/test/brandCompat.test.ts` 列出這些鍵並確認 Cairn 時期的備份仍可讀取，之後若有人全域取代會先失敗。
+- **沒有變更的基礎設施**：GitHub repository（`MrchenTB/cairn`）、正式站網址（`cairn-omega-blue.vercel.app`）、Vercel 專案、Supabase 專案與 ref、Auth redirect URL、環境變數、DNS、RLS、資料庫結構與 migration 都沒動。沒有新增 migration，也沒有新增服務或相依套件。
+- **文件**：README、`docs/architecture.md`、`docs/deployment.md`、CLAUDE.md 改用 Lenva 並註明原名；`docs/design-research.md` 加一行說明後保留原文。歷史決策（D1 等）、稽核與報告維持當時的名稱，D1 加上指向本條的註記。
+- **取捨**：品牌紫與介面 accent 並不完全相同（`#7672c0` vs `#686ac3`），差異很小、同一色系，這次不調整全站配色；要統一時另外決定。

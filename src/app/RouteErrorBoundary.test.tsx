@@ -31,7 +31,7 @@ describe('ContentErrorBoundary', () => {
     vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(true)
     renderBoundary(CHUNK_ERROR)
     expect(
-      await screen.findByRole('heading', { name: 'A new version of Cairn is available' }),
+      await screen.findByRole('heading', { name: 'A new version of Lenva is available' }),
     ).toBeVisible()
     expect(screen.getByRole('button', { name: 'Reload' })).toBeVisible()
   })

@@ -45,7 +45,7 @@ export function AppearanceSection() {
 
   return (
     <div className="flex flex-col gap-8">
-      <SettingsGroup title="Appearance" description="How Cairn looks and which days it counts.">
+      <SettingsGroup title="Appearance" description="How Lenva looks and which days it counts.">
         <SettingRow
           title="Theme"
           description="System follows your operating system's light or dark setting."

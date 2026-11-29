@@ -36,8 +36,8 @@ test.describe('accounts (AC-1)', () => {
   }) => {
     await page.goto('/projects')
     await expect(page).toHaveURL(/\/login$/)
-    await expect(page).toHaveTitle('Sign in · Cairn')
-    await expect(page.getByRole('heading', { name: 'Welcome to Cairn' })).toBeVisible()
+    await expect(page).toHaveTitle('Sign in · Lenva')
+    await expect(page.getByRole('heading', { name: 'Welcome to Lenva' })).toBeVisible()
     // Cloud mode never shows the local-mode label, not even on the sign-in page.
     await expect(page.getByText('Local only')).toHaveCount(0)
     const email = uniqueEmail()
@@ -50,7 +50,7 @@ test.describe('accounts (AC-1)', () => {
     page,
   }) => {
     const email = await signUpNew(page)
-    await expect(page).toHaveTitle('Overview · Cairn')
+    await expect(page).toHaveTitle('Overview · Lenva')
     // The first run of a new account: a welcome, not a blank page or an error.
     const main = page.getByRole('main')
     await expect(main.getByRole('button', { name: /Create project/ }).first()).toBeVisible()
@@ -77,7 +77,7 @@ test.describe('accounts (AC-1)', () => {
     await expect(page.getByText('Local mode')).toHaveCount(0)
 
     await signOut(page)
-    await expect(page.getByRole('heading', { name: 'Welcome to Cairn' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Welcome to Lenva' })).toBeVisible()
     expect(await storedSession(page)).toBeNull()
     // Protected pages are closed again, also after a reload.
     await page.goto('/overview')
@@ -354,7 +354,7 @@ test.describe('session lifetime', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
 
     await expect(page).toHaveURL(/\/login/, { timeout: 15_000 })
-    await expect(page.getByRole('heading', { name: 'Welcome to Cairn' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Welcome to Lenva' })).toBeVisible()
     await expect(page.getByText('Secret plans')).toHaveCount(0)
     expect(await storedSession(page)).toBeNull()
     // Nothing of the account's data stays in this browser's storage.
@@ -384,7 +384,7 @@ test.describe('session lifetime', () => {
     })
     await page.reload()
     await expect(page).toHaveURL(/\/login/, { timeout: 15_000 })
-    await expect(page.getByRole('heading', { name: 'Welcome to Cairn' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Welcome to Lenva' })).toBeVisible()
     expect(await storedSession(page)).toBeNull()
   })
 
@@ -454,7 +454,7 @@ test.describe('session lifetime', () => {
       .click()
     await page.getByRole('menuitemradio', { name: 'Done' }).click()
     await expect(page).toHaveURL(/\/login/)
-    await expect(page.getByRole('heading', { name: 'Welcome to Cairn' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Welcome to Lenva' })).toBeVisible()
     await expect(page.getByText('Secret plans')).toHaveCount(0)
     expect(await storedSession(page)).toBeNull()
     await sim.config({ clockOffsetSeconds: 0 })
@@ -520,8 +520,8 @@ test.describe('session lifetime', () => {
     })
     await page.reload()
     // While supabase-js retries: the splash, never the sign-in page.
-    await expect(page.getByRole('status', { name: 'Loading Cairn' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Can’t reach Cairn' })).toBeVisible({
+    await expect(page.getByRole('status', { name: 'Loading Lenva' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Can’t reach Lenva' })).toBeVisible({
       timeout: 60_000,
     })
     await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/list$`)) // not sent to /login
@@ -530,7 +530,7 @@ test.describe('session lifetime', () => {
 
     // Still unreachable: Try again stays here.
     await page.getByRole('button', { name: 'Try again' }).click()
-    await expect(page.getByRole('heading', { name: 'Can’t reach Cairn' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Can’t reach Lenva' })).toBeVisible()
 
     // Back online: the library renews the session by itself after its cool-down, no reload.
     await sim.clearFaults()
@@ -551,7 +551,7 @@ test.describe('session lifetime', () => {
       .getByRole('button', { name: 'Sign out', exact: true })
       .click()
     await expect(page).toHaveURL(/\/login/)
-    await expect(page.getByRole('heading', { name: 'Welcome to Cairn' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Welcome to Lenva' })).toBeVisible()
     expect(await storedSession(page)).toBeNull()
   })
 

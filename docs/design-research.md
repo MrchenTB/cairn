@@ -1,6 +1,8 @@
 # Cairn 設計研究與 Design System
 
 > 檔案：`docs/design-research.md` ・ 版本 1.0 ・ 2026-11-02
+>
+> Lenva, formerly known as Cairn. 本文寫於更名前，內文保留原名；色彩、字級、間距等 token 仍然有效。品牌標誌與名稱的現行規則見 `docs/decisions.md` D43 與 `src/components/brand/`。
 > 範圍：Linear 2026 介面研究、Asana Timeline／Gantt 互動研究，以及由此推導出的 **Cairn 原創** design tokens 與元件指引。
 > 用途：Phase 1（UI Shell、主題、tokens）與之後所有 UI 工作的依據。tokens 實作於 `src/styles/tokens.css`（`:root` = light、`.dark` = dark），再經 `@theme inline` 對接 Tailwind（見 `docs/architecture.md` §8）。
 > 文件語言：說明為繁體中文；**App 的 UI 文案為英文**（依 `docs/architecture.md` §3），所以元件範例中的介面字串用英文。

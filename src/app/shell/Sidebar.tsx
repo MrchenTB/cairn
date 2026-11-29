@@ -19,6 +19,7 @@ import {
   Settings,
 } from 'lucide-react'
 import { LogoMark } from '@/components/brand/Logo'
+import { BRAND_NAME } from '@/components/brand/brand'
 import { ProjectDot } from '@/components/task/ProjectDot'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -244,6 +245,7 @@ function SidebarHeader({ collapsed, onToggle, toggleRef }: SidebarHeaderProps) {
           >
             <LogoMark
               size={18}
+              tone="brand"
               className="col-start-1 row-start-1 group-hover/logo:opacity-0 group-focus-visible/logo:opacity-0"
             />
             <PanelLeftOpen
@@ -258,9 +260,9 @@ function SidebarHeader({ collapsed, onToggle, toggleRef }: SidebarHeaderProps) {
   return (
     <div className="flex h-11 shrink-0 items-center justify-between pr-0.5 pl-2">
       <span className="flex min-w-0 items-center gap-2.5 text-fg">
-        <LogoMark size={20} />
+        <LogoMark size={18} tone="brand" />
         <span className="truncate text-[15px] leading-5 font-semibold tracking-[-0.01em]">
-          Cairn
+          {BRAND_NAME}
         </span>
       </span>
       <Tooltip content="Collapse sidebar" shortcut={SHORTCUTS.toggleSidebar} side="bottom">

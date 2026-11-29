@@ -29,7 +29,7 @@ export function RouteAnnouncer() {
   useEffect(() => {
     if (previousPath.current === pathname) return undefined
     previousPath.current = pathname
-    const timer = window.setTimeout(() => setMessage(labelRef.current ?? 'Cairn'), SETTLE_MS)
+    const timer = window.setTimeout(() => setMessage(labelRef.current ?? 'Lenva'), SETTLE_MS)
     return () => window.clearTimeout(timer)
   }, [pathname])
 

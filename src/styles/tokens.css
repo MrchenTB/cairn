@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Cairn design tokens — v1.0
+   Lenva design tokens — v1.0 (Lenva was called Cairn until D43)
    :root = light (default) · .dark = dark (class on <html>)
    Values, contrast checks and rationale: docs/design-research.md §4.
    Rule: components never use raw hex — only these tokens (via the Tailwind
@@ -153,6 +153,9 @@
   --accent-fg: #ffffff; /* text/icons ON a solid accent fill */
   --accent-text: #6162bd; /* accent-coloured text, links and icons */
 
+  /* Brand: the triangle of the Lenva mark, sampled from the light source art (logo/logo2.png). */
+  --brand-mark: #7672c0;
+
   /* Focus */
   --focus-ring: #686ac3;
   --focus-ring-width: 2px;
@@ -287,6 +290,7 @@
   --accent-subtle-hover: rgba(144, 147, 232, 0.24);
   --accent-fg: #121318; /* white on the dark accent is only 2.79:1 */
   --accent-text: #a2a5f2;
+  --brand-mark: #9894e2; /* from the dark source art (logo/logo3.png) */
 
   --focus-ring: #a2a5f2;
 

@@ -1419,7 +1419,7 @@ test.describe('AC-15: backup, spreadsheet export and other tabs', () => {
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'Export tasks CSV' }).click(),
     ])
-    expect(download.suggestedFilename()).toMatch(/^cairn-tasks-\d{4}-\d{2}-\d{2}\.csv$/)
+    expect(download.suggestedFilename()).toMatch(/^lenva-tasks-\d{4}-\d{2}-\d{2}\.csv$/)
     const bytes = readFileSync(await download.path())
     expect([...bytes.subarray(0, 3)], 'UTF-8 byte order mark').toEqual([0xef, 0xbb, 0xbf])
     const raw = bytes.toString('utf8').slice(1)

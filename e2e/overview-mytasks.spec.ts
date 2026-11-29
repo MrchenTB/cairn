@@ -822,7 +822,7 @@ test.describe('overview', () => {
     page,
   }) => {
     await openApp(page, '/overview', [])
-    await expect(page.getByText('Plan clearly. Work simply.')).toBeVisible()
+    await expect(page.getByText('Less managing. More doing.')).toBeVisible()
     await expect(metric(page, 'active')).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Create project' }).click()

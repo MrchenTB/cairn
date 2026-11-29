@@ -14,7 +14,7 @@ test.describe('sign-in (A)', () => {
   }) => {
     const page = await device(null)
     await page.goto('/login')
-    await expect(page.getByRole('heading', { name: 'Welcome to Cairn' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Welcome to Lenva' })).toBeVisible()
     const { email, password } = account('A')
     await submitSignIn(page, email, password)
 

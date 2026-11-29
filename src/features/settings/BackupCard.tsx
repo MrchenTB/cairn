@@ -190,7 +190,7 @@ export function BackupCard() {
       </SettingRow>
       <SettingRow
         title="Restore from a backup"
-        description="Adds the contents of a Cairn backup (.json) as new copies. Nothing that exists today is changed or deleted."
+        description="Adds the contents of a Lenva or Cairn backup (.json) as new copies. Nothing that exists today is changed or deleted."
       >
         <input
           ref={inputRef}
@@ -224,7 +224,7 @@ export function BackupCard() {
             {problems.length > 0 ? (
               <>
                 <p className="mt-0.5 text-fg-secondary">
-                  This isn't a valid Cairn backup. Nothing was imported.
+                  This isn't a valid Lenva backup. Nothing was imported.
                 </p>
                 <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-fg-secondary">
                   {problems.slice(0, MAX_LISTED_PROBLEMS).map((problem, index) => (

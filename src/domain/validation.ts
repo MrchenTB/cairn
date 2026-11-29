@@ -270,17 +270,17 @@ function invalidBackup(problems: readonly string[]): Result<BackupFile> {
  */
 export function parseBackupFile(input: unknown): Result<BackupFile> {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
-    return { ok: false, error: validationError("This file isn't a Cairn backup.") }
+    return { ok: false, error: validationError("This file isn't a Lenva backup.") }
   }
   const header = input as { app?: unknown; formatVersion?: unknown }
   if (header.app !== 'cairn') {
-    return { ok: false, error: validationError("This file isn't a Cairn backup.") }
+    return { ok: false, error: validationError("This file isn't a Lenva backup.") }
   }
   if (header.formatVersion !== BACKUP_FORMAT_VERSION) {
     return {
       ok: false,
       error: validationError(
-        `Unsupported backup format version ${describeValue(header.formatVersion)} (this version of Cairn reads version ${BACKUP_FORMAT_VERSION}).`,
+        `Unsupported backup format version ${describeValue(header.formatVersion)} (this version of Lenva reads version ${BACKUP_FORMAT_VERSION}).`,
       ),
     }
   }

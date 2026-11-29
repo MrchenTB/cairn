@@ -886,7 +886,7 @@ test.describe('AC-11: search', () => {
     page,
   }) => {
     await openApp(page, '/overview')
-    await expect(page).toHaveTitle('Overview · Cairn')
+    await expect(page).toHaveTitle('Overview · Lenva')
 
     // A project → its page (List until another view is picked); the title follows at once.
     let dialog = await openSearchWithShortcut(page)
@@ -894,7 +894,7 @@ test.describe('AC-11: search', () => {
     await dialog.getByRole('option', { name: /^Community Event/ }).click()
     await expect(page).toHaveURL(/\/projects\/p-event\/list$/)
     await expect(pageHeading(page, 'Community Event')).toBeVisible()
-    await expect(page).toHaveTitle('Community Event · Cairn')
+    await expect(page).toHaveTitle('Community Event · Lenva')
 
     // A task → over ITS project, in the Task Modal (deep link); Esc closes it and keeps the page.
     dialog = await openSearchWithShortcut(page)
@@ -903,7 +903,7 @@ test.describe('AC-11: search', () => {
     await expect(page).toHaveURL(/\/projects\/p-research\/list\?task=t-proto$/)
     const modal = page.getByRole('dialog', { name: 'Edit task: Review prototype' })
     await expect(modal).toBeVisible()
-    await expect(page).toHaveTitle('Research · Cairn')
+    await expect(page).toHaveTitle('Research · Lenva')
     await page.keyboard.press('Escape')
     await expect(modal).toBeHidden()
     await expect(page).toHaveURL(/\/projects\/p-research\/list$/)
@@ -931,17 +931,17 @@ test.describe('AC-11: search', () => {
     await expect(milestone.getByRole('textbox', { name: 'Name' })).toHaveValue('Partner signing')
     await page.keyboard.press('Escape')
     await expect(milestone).toBeHidden()
-    await expect(page).toHaveTitle('Business Development · Cairn')
+    await expect(page).toHaveTitle('Business Development · Lenva')
 
     // Leaving the project: the title is the new page's, not the old project's.
     await goVia(page, 'Timeline')
-    await expect(page).toHaveTitle('Timeline · Cairn')
+    await expect(page).toHaveTitle('Timeline · Lenva')
     await goVia(page, 'My Tasks')
-    await expect(page).toHaveTitle('My Tasks · Cairn')
+    await expect(page).toHaveTitle('My Tasks · Lenva')
     await page.goBack()
-    await expect(page).toHaveTitle('Timeline · Cairn')
+    await expect(page).toHaveTitle('Timeline · Lenva')
     await page.goBack()
-    await expect(page).toHaveTitle('Business Development · Cairn')
+    await expect(page).toHaveTitle('Business Development · Lenva')
   })
 
   test('AC-11: empty, no-result and odd queries are handled', async ({ page }) => {

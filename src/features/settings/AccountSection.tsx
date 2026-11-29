@@ -22,13 +22,13 @@ export function AccountSection() {
     taskDrafts.flushAll()
     const unsaved = taskDrafts.getOutstanding().length
     const agreed = await confirm({
-      title: 'Sign out of Cairn?',
+      title: 'Sign out of Lenva?',
       description: [
         unsaved > 0
           ? `${unsaved === 1 ? '1 unsaved text' : `${unsaved} unsaved texts`} in your tasks will be discarded.`
           : null,
         sync.pending > 0
-          ? `${sync.pending === 1 ? '1 change is' : `${sync.pending} changes are`} still being saved. Cairn waits a moment for ${sync.pending === 1 ? 'it' : 'them'} before signing you out. Your data stays in the cloud.`
+          ? `${sync.pending === 1 ? '1 change is' : `${sync.pending} changes are`} still being saved. Lenva waits a moment for ${sync.pending === 1 ? 'it' : 'them'} before signing you out. Your data stays in the cloud.`
           : 'You will need to sign in again on this device. Your data stays in the cloud.',
       ]
         .filter(Boolean)
@@ -97,7 +97,7 @@ export function AccountSection() {
         <SettingRow
           title={
             <span className="inline-flex items-center gap-2">
-              <LogoMark size={20} tone="brand" />
+              <LogoMark size={18} tone="brand" />
               {APP_NAME}
             </span>
           }
