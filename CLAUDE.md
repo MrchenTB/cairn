@@ -1,9 +1,10 @@
-# Cairn
+# Lenva（原名 Cairn）
 
 個人長期使用的專案管理工具，使用者只有擁有者一人，不做商業化與多人協作。同一份任務資料提供 List、Board、Gantt，加上 Overview、My Tasks、Timeline、全域搜尋。
 
 - **原則：** 簡單、穩定、不遺失資料，優先於功能數量與企業級流程。沿用現有架構，不加不必要的工具或服務。
 - **語言：** 回覆用繁體中文。App 介面文字一律英文。
+- **品牌：** 使用者看到的名稱是 Lenva（D43），文案與 Logo 從 `src/components/brand/` 取用，原始素材在 `logo/`。儲存鍵（`cairn:…`）、備份標頭 `app: 'cairn'`、repository、網址、Vercel、Supabase、環境變數等內部識別保留 cairn，不得因品牌全域取代（`src/test/brandCompat.test.ts` 把關）。
 
 ## 技術與結構
 

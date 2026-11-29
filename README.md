@@ -1,4 +1,8 @@
-# Cairn — Plan clearly. Work simply.
+# Lenva — Less managing. More doing.
+
+> Lenva, formerly known as Cairn. 2026-11 起對外名稱改為 Lenva（[D43](docs/decisions.md)）；GitHub repository、正式站網址、Vercel 與 Supabase 專案仍沿用 cairn 名稱，資料、備份與本機儲存的內部識別也維持不變。
+
+Lenva is a lightweight, intuitive personal project manager designed to help you plan clearly and work with less friction.
 
 給個人使用的輕量專案管理 Web App：同一份任務資料，提供 **List、Board（Kanban）、Gantt** 三種視圖，
 加上 Overview、My Tasks、跨專案 Timeline 與全域搜尋。介面受 Linear 啟發（原創設計），

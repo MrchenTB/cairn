@@ -8,7 +8,7 @@
 
 日常開發與發布流程見根目錄的 [`CLAUDE.md`](../CLAUDE.md)。真實 Staging 的驗收結果見 [`production-readiness.md`](production-readiness.md) 第 7 節。
 
-Vercel Hobby 限個人非商業使用，符合 Cairn 的用途。
+Vercel Hobby 限個人非商業使用，符合 Lenva（原名 Cairn）的用途。
 
 **目前狀態（2026-11-07）：** 已正式部署，網址 <https://cairn-omega-blue.vercel.app>。Vercel 專案 `cairn`（帳號範圍 `zhao-xuan-chen-s-projects`），正式分支 `master`，資料在 `cairn-production`。下面的首次設定是紀錄，重建環境時照做。
 
