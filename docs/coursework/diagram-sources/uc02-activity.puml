@@ -1,0 +1,61 @@
+@startuml uc02-activity
+!include style.iuml
+title D08　UC-02 建立任務　活動圖（Activity Diagram）
+
+|使用者 User|
+start
+:按 C 或「New task」;
+|Lenva 前端（React＋Store）|
+:開啟 Task Modal 建立表單
+（預設目前或上次使用的專案）;
+if (已有可選擇的專案？) then ([否])
+  :顯示「Create a project first」
+  並保留草稿;
+  |使用者 User|
+  :改為建立專案（UC-01）;
+  stop
+else ([是])
+endif
+
+repeat
+  |使用者 User|
+  :選擇專案，輸入 Title；
+  視需要設定 Phase、Status、Priority、
+  Start／Due、Description;
+  :按「Create task」;
+  |Lenva 前端（React＋Store）|
+  :驗證 Title（必填、≤ 500 字）、
+  描述長度、Due ≥ Start、
+  Phase 屬於該專案;
+backward:顯示錯誤，焦點回到 Title;
+repeat while (資料合法？) is ([否]) not ([是])
+
+repeat
+  |Lenva 前端（React＋Store）|
+  :建立 Task（id、排序位置）
+  樂觀更新共用的 WorkspaceData;
+  :List／Board／Gantt 立即顯示新任務;
+  |Supabase|
+  :INSERT tasks
+  （RLS、階層 trigger、completed_at）;
+  if (儲存成功？) then ([否])
+    |Lenva 前端（React＋Store）|
+    :只回滾這筆變更（任務從各視圖消失）
+    提示「Couldn't create task」＋「Retry」
+    表單保持開啟、內容保留;
+    |使用者 User|
+    :按 Retry、再按一次 Create task，或關閉表單;
+  else ([是])
+  endif
+backward:重送同一筆任務\n（Retry 沿用相同 id）;
+repeat while (儲存失敗且選擇重試？) is ([是]) not ([否])
+
+|Lenva 前端（React＋Store）|
+if (任務已儲存？) then ([是])
+  :以伺服器資料校正，同步狀態「Saved」;
+  :關閉 Modal，提示「Task created」＋「Open」;
+else ([否，使用者關閉])
+  :確認放棄草稿後關閉 Modal;
+endif
+stop
+@enduml

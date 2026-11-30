@@ -1,0 +1,89 @@
+@startuml uc02-sequence
+!include style.iuml
+autonumber "<b>0."
+skinparam maxMessageSize 330
+hide footbox
+title D07　UC-02 建立任務　循序圖（Sequence Diagram）
+
+actor User as U
+participant "Task Modal\n（CreateTaskForm）" as FORM
+participant "WorkspaceStore\n（createTask）" as ST
+participant "List／Board／Gantt\n（透過 hooks 訂閱）" as VIEWS
+participant "Repository\n（SupabaseRepository）" as REPO
+database "Supabase\n（Postgres／RLS／trigger）" as SB
+
+U -> FORM : 按 C 或「New task」
+activate FORM
+FORM --> U : 開啟建立表單（預設目前或上次使用的專案）
+U -> FORM : 選擇專案，輸入 Title，\n設定 Phase、Status、Priority、Start／Due、Description
+U -> FORM : 按「Create task」（或 ⌘／Ctrl + Enter）
+FORM -> FORM : validateTaskForm()\n（Title 必填且 ≤ 500 字、Due ≥ Start）
+
+alt 資料不合法
+  FORM --> U : 顯示欄位錯誤，焦點回到 Title；不寫入
+else 資料合法
+  FORM -> ST : createTask(input)
+  activate ST
+  ST -> ST : 驗證專案存在、欄位、Phase 屬於該專案、\n子任務只允許一層
+  alt store 驗證失敗（例如專案已被刪除）
+    ST --> FORM : { ok: false, kind: 'validation' }
+    FORM --> U : 在表單內顯示訊息；不寫入
+  else 通過
+    ST -> ST : 建立 Task（id = randomUUID()、\nsortOrder = 依位置計算）
+    ST -> ST : 樂觀更新：加入 data.tasks，sync.pending + 1
+    ST -> VIEWS : 通知訂閱者（同一份 WorkspaceData）
+    activate VIEWS
+    VIEWS --> U : List／Board／Gantt 立即出現新任務
+    deactivate VIEWS
+    ST -> REPO : insertTask(task)（經 FIFO 寫入佇列）
+    activate REPO
+    REPO -> SB : INSERT tasks … RETURNING *
+    activate SB
+    SB -> SB : RLS 與約束；trigger 檢查階層、\n同步子任務階段、設定 completed_at
+
+    alt 儲存成功
+      SB --> REPO : 已儲存的資料列
+      deactivate SB
+      REPO --> ST : Task
+      deactivate REPO
+      ST -> ST : 以伺服器資料校正，sync 顯示「Saved」
+      ST --> FORM : { ok: true, value: task }
+      deactivate ST
+      FORM --> U : 關閉 Modal，提示「Task created」＋「Open」
+    else 儲存失敗（斷線、逾時、伺服器錯誤）
+      activate SB
+      SB --> REPO : 錯誤
+      deactivate SB
+      activate REPO
+      REPO --> ST : 拋出 RepositoryError
+      deactivate REPO
+      activate ST
+      ST -> ST : 只回滾這筆變更（inverse patches），\nsync.lastError、canRetry = true，閒置後重新讀取一次
+      ST -> VIEWS : 通知訂閱者
+      activate VIEWS
+      VIEWS --> U : 新任務從各視圖消失（不虛報成功）
+      deactivate VIEWS
+      ST --> U : 錯誤提示「Couldn't create task」＋「Retry」
+      ST --> FORM : { ok: false, error }
+      deactivate ST
+      FORM --> U : 表單保持開啟，內容保留
+      opt 使用者按 Retry
+        U -> ST : 按提示上的 Retry\n→ retryLastFailed()
+        activate ST
+        ST -> REPO : 以相同 id 重送 insertTask(task)
+        activate REPO
+        REPO -> SB : INSERT tasks …
+        activate SB
+        SB --> REPO : 已儲存的資料列
+        deactivate SB
+        REPO --> ST : Task
+        deactivate REPO
+        ST --> U : 提示「Saved」，任務重新出現在各視圖
+        deactivate ST
+        FORM -> FORM : 偵測到任務已建立，自動關閉（避免重複建立）
+      end
+    end
+  end
+end
+deactivate FORM
+@enduml

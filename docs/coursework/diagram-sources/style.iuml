@@ -1,0 +1,66 @@
+' 所有 UML 圖共用的樣式：白底、深灰文字、深藍灰與低飽和藍紫。
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName "PingFang TC"
+skinparam defaultFontSize 13
+skinparam defaultFontColor #2D3340
+skinparam roundCorner 10
+skinparam padding 2
+skinparam ArrowColor #56627A
+skinparam ArrowFontColor #2D3340
+skinparam ArrowFontSize 12
+skinparam ArrowThickness 1.1
+skinparam TitleFontSize 17
+skinparam TitleFontStyle bold
+skinparam TitleFontColor #2D3340
+skinparam NoteBackgroundColor #FAFAF5
+skinparam NoteBorderColor #A9AEBF
+skinparam NoteFontSize 12
+skinparam NoteFontColor #3B4252
+skinparam StereotypeFontColor #56627A
+skinparam StereotypeFontSize 11
+
+skinparam ActorBorderColor #3E4A6B
+skinparam ActorBackgroundColor #ECEEF5
+skinparam ActorFontStyle bold
+skinparam UsecaseBorderColor #5E6AA0
+skinparam UsecaseBackgroundColor #EEF0F8
+skinparam RectangleBorderColor #3E4A6B
+skinparam RectangleFontStyle bold
+skinparam PackageBorderColor #8A93AD
+skinparam PackageFontStyle bold
+skinparam PackageBackgroundColor #FCFCFE
+
+skinparam ClassBorderColor #5E6AA0
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassHeaderBackgroundColor #ECEEF5
+skinparam ClassAttributeFontSize 12
+skinparam ClassFontStyle bold
+skinparam CircledCharacterFontSize 11
+skinparam CircledCharacterRadius 9
+
+skinparam SequenceLifeLineBorderColor #8A93AD
+skinparam SequenceLifeLineBackgroundColor #E4E7F2
+skinparam ParticipantBorderColor #5E6AA0
+skinparam ParticipantBackgroundColor #ECEEF5
+skinparam ParticipantFontStyle bold
+skinparam SequenceGroupBorderColor #8A93AD
+skinparam SequenceGroupBackgroundColor #F1F2F7
+skinparam SequenceGroupHeaderFontColor #2D3340
+skinparam SequenceBoxBorderColor #C9CDDA
+skinparam SequenceDividerBackgroundColor #F1F2F7
+skinparam SequenceDividerBorderColor #A9AEBF
+skinparam SequenceMessageAlign left
+skinparam SequenceReferenceBackgroundColor #F1F2F7
+skinparam SequenceReferenceBorderColor #8A93AD
+
+skinparam ActivityBorderColor #5E6AA0
+skinparam ActivityBackgroundColor #EEF0F8
+skinparam ActivityDiamondBorderColor #3E4A6B
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam ActivityStartColor #2D3340
+skinparam ActivityEndColor #2D3340
+skinparam ActivityBarColor #3E4A6B
+skinparam SwimlaneBorderColor #A9AEBF
+skinparam SwimlaneTitleFontStyle bold
+skinparam SwimlaneTitleFontSize 14

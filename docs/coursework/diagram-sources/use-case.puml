@@ -1,0 +1,59 @@
+@startuml use-case
+!pragma layout smetana
+!include style.iuml
+left to right direction
+skinparam nodesep 14
+skinparam ranksep 70
+skinparam LegendBackgroundColor #FAFAF5
+skinparam LegendBorderColor #A9AEBF
+skinparam LegendFontSize 12
+title D03　Lenva 使用案例圖（UML Use Case Diagram）
+
+actor "User\n（擁有者本人）" as User
+
+rectangle "Lenva 個人專案管理系統" as System {
+  usecase "UC-06 登入系統" as UC06
+
+  usecase "UC-01 建立專案" as UC01 #E4E7F6
+  usecase "UC-07 管理專案\n（編輯、完成、封存、刪除）" as UC07
+  usecase "UC-02 建立任務" as UC02 #E4E7F6
+  usecase "UC-08 管理任務與子任務" as UC08
+  usecase "UC-09 管理階段與里程碑" as UC09
+
+  usecase "UC-03 調整任務時程" as UC03 #E4E7F6
+  usecase "UC-10 設定任務相依性" as UC10
+
+  usecase "UC-11 切換工作視圖\n（List／Board／Gantt）" as UC11
+  usecase "UC-12 查看每日任務與進度\n（Overview／My Tasks／Timeline）" as UC12
+  usecase "UC-13 搜尋專案與任務" as UC13
+  usecase "UC-14 備份、匯出與匯入資料" as UC14
+  usecase "UC-15 調整個人設定\n（主題、時區）" as UC15
+  usecase "UC-04 檢查相依衝突" as UC04
+  usecase "UC-05 預覽並套用\n自動排程" as UC05
+}
+
+User -- UC06
+User -- UC01
+User -- UC07
+User -- UC02
+User -- UC08
+User -- UC09
+User -- UC03
+User -- UC10
+User -- UC11
+User -- UC12
+User -- UC13
+User -- UC14
+User -- UC15
+
+' 以 A <.. B 的寫法讓 UC-04、UC-05 排在右側一欄；箭頭方向（語義）不變。
+UC03 ..> UC04 : <<include>>
+UC10 ..> UC04 : <<include>>
+UC03 <.. UC05 : <<extend>>\n[Auto 模式且\n後續任務需移動]
+UC10 <.. UC05 : <<extend>>\n[Auto 模式且\n新相依已違反]
+
+legend bottom right
+  其餘使用案例的前置條件皆為「已登入」（雲端模式），因此不以 <<include>> 連到 UC-06。
+  底色較深的 UC-01～UC-03 為 hw3.md 的詳細使用案例。
+endlegend
+@enduml
