@@ -1,0 +1,117 @@
+@startuml uc03-sequence
+!include style.iuml
+autonumber "<b>0."
+skinparam maxMessageSize 300
+hide footbox
+title D09　UC-03 調整任務時程　循序圖（Sequence Diagram）
+
+actor User as U
+participant "Gantt UI\n（GanttChart）" as G
+participant "Planner\n（planner.ts）" as P
+participant "scheduling\n«utility»" as S
+participant "RescheduleDialog\n（排程預覽）" as DLG
+participant "WorkspaceStore\n（applySchedule）" as ST
+participant "Repository\n（SupabaseRepository）" as REPO
+database "Supabase\n（RPC apply_task_schedule）" as SB
+
+U -> G : 拖曳或拉長任務長條後放開
+activate G
+G -> G : 依格線換算新的 Start／Due（ScheduleChange）
+G -> P : planScheduleChangeDetailed(change, { source: 'gantt' })
+activate P
+P -> P : validateDateRange()；與目前日期比較
+
+alt 日期不合法（Due 早於 Start、超出支援範圍）
+  P --> G : { status: 'invalid' }
+  G --> U : 提示「Couldn't change dates」，長條回到原位
+else 日期未改變
+  P --> G : { status: 'unchanged' }
+else 日期合法且有變更
+  P -> S : findConflicts()（記錄修改前已存在的衝突）
+  activate S
+  S --> P : 既有衝突
+  deactivate S
+  P -> P : 讀取專案的 scheduleMode
+
+  alt scheduleMode = 'auto'
+    P -> S : computeAutoScheduleDetailed(tasks, deps, [change])
+    activate S
+    S --> P : shifts（需往後移的後續任務）、\nblocked（已完成、不移動的任務）
+    deactivate S
+  end
+
+  alt Auto 模式且 shifts 不為空
+    P -> DLG : requestReschedule(request, execute)
+    activate DLG
+    DLG --> U : 顯示預覽：你的修改、受影響任務的\n舊日期 → 新日期與位移天數、不會移動的已完成任務
+    alt 使用者按「Apply N changes」
+      U -> DLG : Apply
+      DLG -> P : execute('apply')：writes = [change, …shifts]
+    else 使用者按「Only move this task」
+      U -> DLG : Only move this task
+      DLG -> P : execute('only')：writes = [change]
+    else 使用者按「Cancel」或 Esc
+      U -> DLG : Cancel
+      DLG --> P : cancelled
+      deactivate DLG
+      P --> G : { status: 'cancelled' }
+      G --> U : 不寫入任何資料，長條回到原位
+    end
+  else Manual 模式，或 Auto 模式但沒有任務需要移動
+    P -> P : writes = [change]（直接寫入，不顯示預覽）
+  end
+
+  group 寫入（Apply、Only move this task 或直接寫入時）
+    P -> ST : applySchedule(writes)
+    activate ST
+    ST -> ST : 驗證每筆變更（任務存在、不重複、Due ≥ Start）
+    ST -> ST : 樂觀更新所有相關任務日期，\nList／Board／Gantt 立即反映
+    ST -> REPO : applySchedule(changes)（經 FIFO 寫入佇列）
+    activate REPO
+    REPO -> SB : rpc('apply_task_schedule', { p_changes })
+    activate SB
+    SB -> SB : 單一交易：檢查格式、日期與擁有權，\n全部成功或全部不寫入（RLS 生效）
+
+    alt 儲存成功
+      SB --> REPO : 更新後的任務資料列
+      deactivate SB
+      REPO --> ST : Task[]
+      deactivate REPO
+      ST -> ST : 以伺服器資料校正，sync 顯示「Saved」
+      ST --> P : { ok: true }
+      deactivate ST
+      P -> S : findConflicts()（修改後）
+      activate S
+      S --> P : 目前衝突
+      deactivate S
+      opt 出現新的相依衝突（常見於 Manual 模式）
+        P --> U : 警告「1 dependency conflict」＋「Review」
+      end
+      P --> G : { status: 'written' }＋寫入紀錄\n（若有預覽對話框，此時關閉）
+      G --> U : 提示新的日期範圍＋「Undo」
+    else 儲存失敗（整批取消）
+      activate SB
+      SB --> REPO : 錯誤
+      deactivate SB
+      activate REPO
+      REPO --> ST : 拋出 RepositoryError
+      deactivate REPO
+      activate ST
+      ST -> ST : 回滾本次所有日期變更
+      ST --> U : 提示「Couldn't change dates」＋「Retry」
+      ST --> P : { ok: false, error }
+      deactivate ST
+      P --> G : { status: 'failed' }
+      G --> U : 長條回到原本日期
+    end
+  end
+end
+deactivate P
+deactivate G
+
+note over P, S
+  排程規則在前端計算（src/domain/scheduling.ts）：只支援 Finish-to-Start、
+  自動排程只把後續任務往後推並保留工期、不移動使用者剛修改的任務與已完成任務。
+  資料庫只負責原子寫入，不會自行重新排程。
+end note
+@enduml

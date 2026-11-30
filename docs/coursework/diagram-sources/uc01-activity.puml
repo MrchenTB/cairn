@@ -1,0 +1,47 @@
+@startuml uc01-activity
+!include style.iuml
+title D06　UC-01 建立專案　活動圖（Activity Diagram）
+
+|使用者 User|
+start
+:點選「New project」;
+|Lenva 前端（React＋Store）|
+:開啟 New project 對話框;
+
+repeat
+  |使用者 User|
+  :輸入 Name、Description、Color、Status、Start／Due date;
+  :按「Create project」;
+  |Lenva 前端（React＋Store）|
+  :驗證名稱、描述長度與日期範圍;
+backward:在欄位下方顯示錯誤\n焦點移到錯誤欄位;
+repeat while (資料合法？) is ([否]) not ([是])
+
+repeat
+  |Lenva 前端（React＋Store）|
+  :建立 Project 物件（id、排序、Manual 模式）
+  樂觀更新：側邊欄立即出現新專案;
+  |Supabase|
+  :INSERT projects
+  （RLS：user_id = auth.uid()、約束檢查）;
+  if (儲存成功？) then ([否])
+    |Lenva 前端（React＋Store）|
+    :回滾新專案，保留表單內容
+    顯示錯誤與「Try again」;
+    |使用者 User|
+    :選擇 Try again 或關閉對話框;
+  else ([是])
+  endif
+backward:重新送出表單;
+repeat while (儲存失敗且選擇 Try again？) is ([是]) not ([否])
+
+|Lenva 前端（React＋Store）|
+if (專案已儲存？) then ([是])
+  :以伺服器資料校正，同步狀態顯示「Saved」;
+  :關閉對話框，開啟新專案的 List 視圖;
+else ([否，使用者關閉])
+  :確認放棄後關閉對話框
+  （不建立專案）;
+endif
+stop
+@enduml

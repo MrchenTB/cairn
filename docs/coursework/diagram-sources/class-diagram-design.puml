@@ -1,0 +1,125 @@
+@startuml class-diagram-design
+!pragma layout smetana
+!include style.iuml
+skinparam nodesep 35
+skinparam ranksep 55
+skinparam classAttributeIconSize 0
+skinparam LegendBackgroundColor #FAFAF5
+skinparam LegendBorderColor #A9AEBF
+skinparam LegendFontSize 12
+hide empty members
+title D04b　Lenva UML 類別圖（二）資料層與排程設計元件
+
+interface Planner {
+  + planScheduleChange(change, options?): Promise<PlanOutcome>
+  + undoScheduleWrite(record): Promise<UndoOutcome>
+  + reviewConflicts(projectId): Promise<PlanOutcome>
+  + reviewNewDependency(dependencyId): Promise<PlanOutcome>
+}
+
+class scheduling <<utility>> {
+  + {static} findConflicts(tasks, deps): DependencyConflict[]
+  + {static} computeAutoScheduleDetailed(tasks, deps, changes): AutoScheduleResult
+  + {static} validateNewDependency(tasks, deps, predId, succId): DependencyValidation
+  + {static} wouldCreateCycle(deps, predId, succId): boolean
+}
+
+class ScheduleChange <<interface>> {
+  + taskId: string
+  + startDate: ISODate [0..1]
+  + dueDate: ISODate [0..1]
+}
+
+class ScheduleShift <<interface>> {
+  + taskId: string
+  + from: { startDate, dueDate }
+  + to: { startDate, dueDate }
+  + deltaDays: number
+}
+
+class WorkspaceState <<interface>> {
+  + mode: 'supabase' | 'local'
+  + status: 'idle' | 'loading' | 'ready' | 'error'
+  + data: WorkspaceData
+  + preferences: Preferences
+  + sync: SyncState
+  + actions: WorkspaceActions
+}
+
+interface WorkspaceActions {
+  + createProject(input: NewProjectInput): Promise<Result<Project>>
+  + createTask(input: NewTaskInput): Promise<Result<Task>>
+  + updateTask(id, patch, options?): Promise<Result>
+  + addDependency(predecessorId, successorId): Promise<Result<Dependency>>
+  + applySchedule(changes: ScheduleChange[], options?): Promise<Result>
+  + retryLastFailed(): Promise<Result>
+  + exportSavedBackup(): Promise<Result<BackupFile>>
+  + importBackup(file: BackupFile): Promise<Result<ImportSummary>>
+  .. 節錄，共 27 個動作 ..
+}
+
+class SyncState <<interface>> {
+  + pending: number
+  + lastError: AppError [0..1]
+  + lastSavedAt: number [0..1]
+  + online: boolean
+  + canRetry: boolean
+}
+
+class WorkspaceData <<interface>> {
+  + projects: Record<string, Project>
+  + phases: Record<string, Phase>
+  + tasks: Record<string, Task>
+  + milestones: Record<string, Milestone>
+  + dependencies: Record<string, Dependency>
+}
+
+class validation <<utility>> {
+  + {static} validateName(value, max, label): AppError [0..1]
+  + {static} validateDateRange(start, due): AppError [0..1]
+  + {static} validateDescription(value): AppError [0..1]
+  + {static} parseBackupFile(input): Result<BackupFile>
+}
+
+interface Repository {
+  + mode: 'supabase' | 'local' {readOnly}
+  + loadWorkspace(): Promise<WorkspaceSnapshot>
+  + insertProject(project: Project): Promise<Project>
+  + insertTask(task: Task): Promise<Task>
+  + updateTask(id, patch): Promise<Task>
+  + insertDependency(dependency): Promise<Dependency>
+  + applySchedule(changes: ScheduleChange[]): Promise<Task[]>
+  + importWorkspace(data: BackupData): Promise<ImportSummary>
+  .. 節錄，共 18 個方法 ..
+}
+
+class SupabaseRepository {
+  - client: SupabaseClient
+}
+
+class LocalRepository {
+  - storage: StorageLike
+}
+
+Planner ..> scheduling : <<use>>
+Planner ..> ScheduleChange : <<use>>
+Planner ..> WorkspaceActions : applySchedule()
+scheduling ..> ScheduleShift : <<create>>
+WorkspaceState "1" *-- "1" WorkspaceActions
+WorkspaceState "1" *-- "1" SyncState
+WorkspaceState "1" *-- "1" WorkspaceData
+WorkspaceActions ..> validation : <<use>>
+WorkspaceActions ..> Repository : <<use>>
+SupabaseRepository ..|> Repository
+LocalRepository ..|> Repository
+
+legend bottom
+  <b>說明</b>
+  • WorkspaceState／WorkspaceActions 由 createWorkspaceStore()（zustand + immer）實作，所有畫面透過 hooks 讀寫同一份 WorkspaceData。
+  • 寫入流程：驗證 → 樂觀更新（Immer patches）→ FIFO 佇列交給 Repository → 成功時以伺服器資料校正；失敗時只回滾該筆變更並提供 Retry。
+  • SupabaseRepository：雲端模式，PostgREST 資料表 CRUD 加上 RPC apply_task_schedule、delete_task、import_workspace，全部受 RLS 限制。
+  • LocalRepository：未設定 Supabase 時的本機模式（localStorage），複製資料庫的階層、相依、級聯刪除與原子性規則。
+  • Planner（src/features/gantt/planner.ts）是所有視圖修改任務日期的唯一入口；scheduling 為純函式模組，排程計算在前端執行。
+  • scheduling、validation 標為 «utility»：TypeScript 模組匯出的函式，不是可實例化的類別。
+endlegend
+@enduml

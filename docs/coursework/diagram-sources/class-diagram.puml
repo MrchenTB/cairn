@@ -1,0 +1,134 @@
+@startuml class-diagram
+!pragma layout smetana
+!include style.iuml
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam classAttributeIconSize 0
+skinparam LegendBackgroundColor #FAFAF5
+skinparam LegendBorderColor #A9AEBF
+skinparam LegendFontSize 12
+hide empty members
+title D04　Lenva UML 類別圖（一）領域模型
+
+class AuthUser <<entity>> {
+  + id: string
+  + email: string [0..1]
+}
+
+class Preferences <<entity>> {
+  + theme: 'system' | 'light' | 'dark'
+  + sidebarCollapsed: boolean
+  + timezone: string
+  + weekStartsOn: 0 | 1
+}
+
+class Project <<entity>> {
+  + id: string
+  + name: string
+  + description: string [0..1]
+  + status: ProjectStatus
+  + color: ProjectColor
+  + startDate: ISODate [0..1]
+  + dueDate: ISODate [0..1]
+  + scheduleMode: ScheduleMode
+  + sortOrder: string
+  + createdAt: Timestamp
+  + updatedAt: Timestamp
+}
+
+class Phase <<entity>> {
+  + id: string
+  + projectId: string
+  + name: string
+  + color: PhaseColor [0..1]
+  + sortOrder: string
+  + createdAt: Timestamp
+  + updatedAt: Timestamp
+}
+
+class Task <<entity>> {
+  + id: string
+  + projectId: string
+  + phaseId: string [0..1]
+  + parentTaskId: string [0..1]
+  + title: string
+  + description: string [0..1]
+  + status: TaskStatus
+  + priority: TaskPriority
+  + startDate: ISODate [0..1]
+  + dueDate: ISODate [0..1]
+  + sortOrder: string
+  + completedAt: Timestamp [0..1]
+  + createdAt: Timestamp
+  + updatedAt: Timestamp
+}
+
+class Milestone <<entity>> {
+  + id: string
+  + projectId: string
+  + phaseId: string [0..1]
+  + name: string
+  + date: ISODate
+  + createdAt: Timestamp
+  + updatedAt: Timestamp
+}
+
+class Dependency <<entity>> {
+  + id: string
+  + projectId: string
+  + predecessorId: string
+  + successorId: string
+  + type: 'FS'
+  + createdAt: Timestamp
+}
+
+enum ProjectStatus {
+  active
+  completed
+  archived
+}
+enum ScheduleMode {
+  manual
+  auto
+}
+enum TaskStatus {
+  todo
+  in_progress
+  done
+}
+enum TaskPriority {
+  none
+  low
+  medium
+  high
+  urgent
+}
+
+AuthUser "1" -- "0..*" Project : 擁有 ▶\n(user_id + RLS)
+AuthUser "1" -- "0..1" Preferences : 設定 ▶
+Project "1" *-- "0..*" Phase : 包含 ▶
+Project "1" *-- "0..*" Task : 包含 ▶
+Project "1" *-- "0..*" Milestone : 包含 ▶
+Project "1" *-- "0..*" Dependency : 包含 ▶
+Phase "0..1" o-- "0..*" Task : 分組 ▶
+Phase "0..1" o-- "0..*" Milestone : 分組 ▶
+Task "0..1 parent" -- "0..* subtasks" Task : {只允許一層}
+Dependency "0..*" --> "1" Task : predecessor\n（前置）
+Dependency "0..*" --> "1" Task : successor\n（後續）
+
+' 只用來排版：列舉型別放在最下方
+Task -[hidden]- TaskStatus
+TaskStatus -[hidden]right- TaskPriority
+TaskPriority -[hidden]right- ProjectStatus
+ProjectStatus -[hidden]right- ScheduleMode
+
+legend bottom
+  <b>說明</b>
+  • «entity»：以 TypeScript interface 定義（src/domain/types.ts），對應同名 Postgres 資料表；[0..1] 表示可為 null。
+  • 實心菱形（組合）：刪除專案時，其階段、任務、里程碑與相依一併刪除（資料庫 on delete cascade）。
+  • 空心菱形（聚合）：刪除階段時，任務與里程碑保留，只是 phaseId 變為 null。Phase 為選擇性分組。
+  • 子任務是 Task 的自關聯（parentTaskId），只允許一層，且與父任務同專案、同階段。
+  • Dependency 為 Finish-to-Start，只在同一專案內；不可自我相依、不可循環、不可連接父任務與自己的子任務。
+  • Milestone 是單日標記，獨立於 Task：不計入進度、不出現在 Board，也不參與相依。
+endlegend
+@enduml

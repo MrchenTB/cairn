@@ -1,0 +1,68 @@
+@startuml uc03-activity
+!include style.iuml
+title D10　UC-03 調整任務時程　活動圖（Activity Diagram）
+
+|使用者 User|
+start
+:在 Gantt 選擇任務長條;
+:拖曳移動或拉長／縮短長條後放開;
+|Lenva 前端（Gantt＋Planner）|
+:依格線換算新的 Start／Due;
+
+if (日期合法？\n（Due ≥ Start、在支援範圍內）) then ([否])
+  :提示「Couldn't change dates」
+  長條回到原位;
+  stop
+elseif (日期與原本相同？) then ([是])
+  :不寫入;
+  stop
+else ([有變更])
+endif
+
+:檢查任務相依性
+（記錄修改前已存在的衝突）;
+
+if (專案排程模式？) then ([Auto])
+  :計算需往後移的後續任務
+  （保留工期，不移動已完成任務）;
+  if (有後續任務需要移動？) then ([是])
+    :顯示排程預覽
+    （舊日期 → 新日期、位移天數）;
+    :等待使用者在預覽中選擇;
+    switch (使用者的選擇？)
+    case ([Apply N changes])
+      :寫入清單 = 此任務＋所有位移;
+    case ([Only move this task])
+      :寫入清單 = 只有此任務;
+    case ([Cancel／Esc])
+      :不寫入，長條回到原位;
+      stop
+    endswitch
+  else ([否])
+    :寫入清單 = 只有此任務;
+  endif
+else ([Manual])
+  :寫入清單 = 只有此任務
+  （Manual 模式只提示、不自動移動）;
+endif
+
+:樂觀更新所有相關任務日期
+List／Board／Gantt 立即反映;
+|Supabase|
+:RPC apply_task_schedule
+單一交易，全部成功或全部不寫入;
+|Lenva 前端（Gantt＋Planner）|
+if (儲存成功？) then ([是])
+  :以伺服器資料校正，同步狀態「Saved」;
+  if (產生新的相依衝突？) then ([是])
+    :警告衝突，提供「Review」
+    （可開啟同一個排程預覽處理）;
+  else ([否])
+  endif
+  :提示新的日期範圍＋「Undo」;
+else ([否])
+  :回滾本次所有日期變更
+  提示「Couldn't change dates」＋「Retry」;
+endif
+stop
+@enduml

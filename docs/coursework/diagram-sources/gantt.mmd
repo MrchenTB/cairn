@@ -1,0 +1,33 @@
+%% 由 schedule.py 產生，請勿手動修改。
+%% 實際（依開發紀錄重建）的日期；crit = CPM 關鍵活動。
+gantt
+    title Lenva 專題時程（依開發紀錄重建，2026-11）
+    dateFormat YYYY-MM-DD
+    axisFormat %m/%d
+    tickInterval 2day
+    todayMarker off
+    section 規劃與設計
+    A 需求分析與產品規劃 :crit, active, A, 2026-11-01, 1d
+    B 系統架構與技術選型 :crit, B, 2026-11-02, 1d
+    C UI/UX 研究與 Design System :active, C, 2026-11-02, 1d
+    D 資料庫與資料層設計 :crit, D, 2026-11-03, 1d
+    E 部署平台調查與部署文件 :E, 2026-11-03, 1d
+    section 系統開發
+    F 核心專案與任務功能 :crit, active, F, 2026-11-04, 2d
+    G Gantt 與排程功能 :crit, active, G, 2026-11-04, 2d
+    H 整合測試與介面迭代 :crit, H, 2026-11-06, 1d
+    section 上線與驗收
+    I 雲端驗收與正式部署 :crit, I, 2026-11-07, 1d
+    section 維護與改善
+    J 可靠性修正 F1–F5 :J, 2026-11-09, 1d
+    K UI/UX 改善第一、二階段 :crit, K, 2026-11-09, 1d
+    L E2E 測試穩定性修正 :L, 2026-11-10, 1d
+    M UI/UX 改善第三階段 :crit, M, 2026-11-10, 2d
+    section 品牌與成果
+    N 品牌更新為 Lenva :crit, N, 2026-11-29, 1d
+    O 系統分析與設計文件 :crit, O, 2026-11-30, 1d
+    section 里程碑
+    v1.0.0 功能完成（11-06） :milestone, m1, 2026-11-07, 0d
+    正式上線（11-07） :milestone, m2, 2026-11-08, 0d
+    Lenva 品牌上線（11-29） :milestone, m3, 2026-11-30, 0d
+    作業文件完成（11-30） :milestone, m4, 2026-12-01, 0d
