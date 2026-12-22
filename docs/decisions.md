@@ -284,3 +284,15 @@
 - **沒有變更的基礎設施**：GitHub repository（`MrchenTB/cairn`）、正式站網址（`cairn-omega-blue.vercel.app`）、Vercel 專案、Supabase 專案與 ref、Auth redirect URL、環境變數、DNS、RLS、資料庫結構與 migration 都沒動。沒有新增 migration，也沒有新增服務或相依套件。
 - **文件**：README、`docs/architecture.md`、`docs/deployment.md`、CLAUDE.md 改用 Lenva 並註明原名；`docs/design-research.md` 加一行說明後保留原文。歷史決策（D1 等）、稽核與報告維持當時的名稱，D1 加上指向本條的註記。
 - **取捨**：品牌紫與介面 accent 並不完全相同（`#7672c0` vs `#686ac3`），差異很小、同一色系，這次不調整全站配色；要統一時另外決定。
+
+## D44 — Overview 改為儀表板：摘要、洞察、行動三層，圖表用自製 SVG／CSS
+
+- **決定**：Overview 分三層。摘要是四個數字；洞察是專案進度、任務狀態環形圖、逐日到期圖與專案時間軸；行動是到期任務清單與近期里程碑。完整報告與截圖見 [overview-dashboard-redesign.md](overview-dashboard-redesign.md)。
+- **兩種分母並列，不混用**：專案進度沿用 `progressByProject`（只算葉節點），標示 _Parent tasks not counted_；環形圖用 `myTasks().all`（未封存專案的任何層級任務），標示 _Parent tasks included_。因此專案百分比無法由環形圖換算，這是刻意的。
+- **到期圖只有單日共用刻度**：逾期跨越的期間長度不同，用數字按鈕呈現，不畫成長條。圖表計的是到期件數，不是工作量，介面不使用 Workload 一詞。
+- **預設清單是 Needs attention（逾期＋今天到期）**：數量與側欄 My Tasks 徽章相同。沒有這類任務時改列未來 7 天（_Coming up_）。選日期或 Overdue 只改 Overview 內的清單，不寫入網址或偏好，換日後重設。
+- **日期移到時間軸**：專案進度列不再顯示日期。時間軸的日期欄分辨使用者設定的到期日（_Due …_、實線與端點色塊）和推算範圍（_from tasks_、虛線）。六週內沒有排程的專案在 Overview 看不到日期，以一行數量說明，日期在 Projects 頁。
+- **配色**：進度條一律用 `--accent`；狀態用 `--status-*`；專案色只用在色點、到期圖與時間軸，三處同一來源。To Do／In Progress／Done 在紅綠色盲模擬下相近（OKLab ΔE 約 6.5），九個專案色也無法全部兩兩分辨，所以每張圖都有間隙、圖示、文字圖例與 tooltip，不靠顏色單獨辨識。指到或聚焦圖例的專案時，其他專案淡化，可分辨同色專案。
+- **新增 token**：只有 `--font-size-figure`／`--line-height-figure`（28／36px，`text-figure`），供大數字使用。沒有新增顏色，也沒有新增圖表套件。
+- **小區段的畫法**：環形圖中不為零的狀態至少佔 2% 弧長才看得到，數字一律是真實值；不到 1% 顯示 `<1%`，未滿全部顯示 `>99%`。
+- **不變**：domain 規則、資料層、路由、儲存鍵、資料庫。沒有 migration。

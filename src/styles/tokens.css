@@ -33,6 +33,8 @@
   --line-height-title: 28px;
   --font-size-display: 24px; /* overview title, first-run empty state */
   --line-height-display: 32px;
+  --font-size-figure: 28px; /* Overview headline numbers */
+  --line-height-figure: 36px;
 
   --font-weight-regular: 400;
   --font-weight-medium: 500;

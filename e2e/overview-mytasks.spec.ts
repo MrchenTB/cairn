@@ -356,6 +356,37 @@ const todayTasks = (page: Page) => page.getByRole('region', { name: 'Today tasks
 const todaySection = (page: Page, key: 'due-today' | 'scheduled-today') =>
   page.locator(`section[aria-labelledby="task-section-${key}"]`)
 const section = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
+/** The Overview's task list: what needs attention, or the day picked in the deadline chart. */
+const dueTasks = (page: Page) => page.locator('[data-slot="due-tasks"]')
+/** The deadline chart's eight days, today first. */
+const dueDays = (page: Page) =>
+  page
+    .getByRole('radiogroup', { name: 'Filter tasks by due date' })
+    .getByRole('radio', { name: /tasks? due$/ })
+
+/** The task ids each of the eight days lists (every day here fits on one page); ends cleared. */
+async function dueIdsByDay(page: Page): Promise<(string | null)[][]> {
+  const days = dueDays(page)
+  await expect(days).toHaveCount(8)
+  const result: (string | null)[][] = []
+  for (let index = 0; index < 8; index++) {
+    const radio = days.nth(index)
+    await radio.click()
+    await expect(radio).toBeChecked()
+    const count = Number(
+      /(\d+) tasks? due$/.exec((await radio.getAttribute('aria-label')) ?? '')?.[1],
+    )
+    await expect(dueTasks(page).locator('[data-task-row]')).toHaveCount(count)
+    result.push(await rowIds(dueTasks(page)))
+  }
+  await page.getByRole('button', { name: 'Clear date filter' }).click()
+  return result
+}
+const timelineRow = (page: Page, name: string) =>
+  section(page, 'Project timeline')
+    .getByRole('list', { name: /^Projects,/ })
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name, exact: true }) })
 const toast = (page: Page, text: string | RegExp) =>
   page.locator('[data-sonner-toast]').filter({ hasText: text })
 const editModal = (page: Page, title: string) =>
@@ -522,7 +553,7 @@ test.describe('overview', () => {
     // Active projects only, in project order. Progress counts completed leaf tasks: 2 of the 9
     // leaves of Research (its parent task and its four milestones never count); no tasks → "No
     // tasks", never a made-up 100%.
-    const projects = section(page, 'Active projects')
+    const projects = section(page, 'Project progress')
     await expect(
       projects.getByRole('list', { name: 'Active projects' }).getByRole('link'),
     ).toHaveText(['Research', 'Community Event', 'Roadmap 規劃', 'Business Development'])
@@ -535,20 +566,21 @@ test.describe('overview', () => {
     ).toHaveAttribute('aria-valuenow', '0')
     const projectRow = (name: string) =>
       projects.getByRole('listitem').filter({ has: page.getByRole('link', { name, exact: true }) })
-    await expect(projectRow('Research')).toContainText('Due Dec 14')
-    await expect(projectRow('Community Event')).toContainText('Due Nov 18')
+    // The dates sit beside the bars of the timeline.
+    await expect(timelineRow(page, 'Research').getByText('Due Dec 14')).toBeVisible()
+    await expect(timelineRow(page, 'Community Event').getByText('Due Nov 18')).toBeVisible()
     await expect(projectRow('Business Development')).toContainText('No tasks')
     await expect(projectRow('Business Development').getByRole('progressbar')).toHaveCount(0)
     await expect(projects).not.toContainText('Website redesign')
     await expect(projects).not.toContainText('Legacy migration')
 
-    // Upcoming tasks: overdue first, then today, then the next 7 days; at most 8 of the 12.
-    const upcoming = section(page, 'Upcoming tasks')
+    // The task list: overdue first, then today. The next 7 days are picked one day at a time.
+    const due = dueTasks(page)
     await expect
-      .poll(() => rowIds(upcoming))
-      .toEqual(['t-report', 'c-2', 'e-venue', 't-proto', 't-personas', 'c-1', 't-cluster', 'c-3'])
-    await expect(upcoming.getByText('Showing 8 of 12')).toBeVisible()
-    await expect(upcoming.getByRole('link', { name: 'View all in My Tasks' })).toBeVisible()
+      .poll(() => rowIds(due))
+      .toEqual(['t-report', 'c-2', 'e-venue', 't-proto', 't-personas', 'c-1'])
+    await expect(due.getByText(/^Showing/)).toHaveCount(0)
+    await expect(due.getByRole('link', { name: 'View all in My Tasks' })).toBeVisible()
     // Overdue and due-today state is in the text, not only the colour.
     await expect(taskRow(page, 't-report').locator('[data-bucket="overdue"]')).toHaveText(
       /^Nov 1\s*\(overdue\)$/,
@@ -557,7 +589,6 @@ test.describe('overview', () => {
       'Yesterday',
     )
     await expect(taskRow(page, 't-proto').locator('[data-bucket="today"]')).toHaveText('Today')
-    await expect(taskRow(page, 'c-3').locator('[data-bucket="upcoming"]')).toHaveText('Tomorrow')
     // A subtask is shown with its parent; the project (dot + name) is on every row.
     await expect(openButton(page, 't-personas')).toHaveAccessibleName(
       /^Subtask of Synthesize findings\s*:\s*Write personas$/,
@@ -565,6 +596,18 @@ test.describe('overview', () => {
     await expect(taskRow(page, 't-personas').getByRole('link', { name: 'Research' })).toBeVisible()
     // Long titles truncate inside the row instead of widening the page.
     await expect(openButton(page, 'c-2')).toHaveAccessibleName(LONG_CJK)
+    expect(await dueIdsByDay(page)).toEqual([
+      ['t-proto', 't-personas', 'c-1'],
+      ['t-cluster', 'c-3'],
+      ['t-synth'],
+      ['e-invite'],
+      [],
+      ['t-survey'],
+      [],
+      ['e-catering'],
+    ])
+    await dueDays(page).nth(1).click()
+    await expect(taskRow(page, 'c-3').locator('[data-bucket="upcoming"]')).toHaveText('Tomorrow')
 
     // Milestones: today … day 30 of active projects, by date. Day 31, the past and an archived
     // project's milestone are left out.
@@ -578,8 +621,8 @@ test.describe('overview', () => {
     await expect(milestones.getByRole('listitem').nth(1)).toContainText('Nov 12')
     await expect(milestones.getByRole('listitem').nth(2)).toContainText('Dec 4')
 
-    // "Next 6 weeks": one thin read-only row per project with something in the window.
-    const timeline = section(page, 'Next 6 weeks')
+    // "Project timeline": one thin read-only row per project with something in the window.
+    const timeline = section(page, 'Project timeline')
     await expect(timeline.getByText('Nov 2 – Dec 13')).toBeVisible()
     const timelineRows = timeline.getByRole('list', { name: /^Projects,/ }).getByRole('listitem')
     await expect(timelineRows).toHaveCount(3)
@@ -608,6 +651,10 @@ test.describe('overview', () => {
       await number('overdue'),
     ]
 
+    // Every task the Overview can list: what needs attention, then each of the next 7 days.
+    const attention = await rowIds(dueTasks(page))
+    const listed = [...attention, ...(await dueIdsByDay(page)).slice(1).flat()]
+
     // The tab counts are read from the page itself.
     await page.getByRole('link', { name: 'View all in My Tasks' }).click()
     await expect(page).toHaveURL(/\/my-tasks\/all$/)
@@ -625,7 +672,7 @@ test.describe('overview', () => {
     await expectBadge(page, overdueTab + today, overdueTab)
 
     // The Overview's "View all" lands on the All tab, whose Overdue / Today / Upcoming sections
-    // start with the same tasks, in the same order, as the Overview list.
+    // hold the same tasks, in the same order, as the Overview lists.
     await expectTabCounts(page, [3, 6, 3, 15])
     const all12 = [
       ...(await rowIds(section(page, 'Overdue , 3 tasks'))),
@@ -643,6 +690,7 @@ test.describe('overview', () => {
       't-cluster',
       'c-3',
     ])
+    expect(listed).toEqual(all12)
   })
 
   test('each number card leads to a page that lists exactly what the number counts', async ({
@@ -689,7 +737,7 @@ test.describe('overview', () => {
 
   test('links lead where they say; a row opens the Task Modal', async ({ page }) => {
     await openApp(page, '/overview')
-    const projects = section(page, 'Active projects')
+    const projects = section(page, 'Project progress')
     await expect(pageHeading(page, 'Overview')).toBeVisible()
 
     await projects.getByRole('link', { name: 'Community Event' }).click()
@@ -697,10 +745,10 @@ test.describe('overview', () => {
 
     await page.goto('/overview')
     // The whole project row is the click target, not only its name.
-    await projects
-      .getByRole('listitem')
-      .filter({ hasText: 'Roadmap 規劃' })
-      .click({ position: { x: 420, y: 12 } })
+    const roadmap = projects.getByRole('listitem').filter({ hasText: 'Roadmap 規劃' })
+    // Hit the far side of the row, clear of the name, at any column width.
+    const width = await roadmap.evaluate((row) => row.clientWidth)
+    await roadmap.click({ position: { x: width - 18, y: 12 } })
     await expect(page).toHaveURL(/\/projects\/p-cjk\/list$/)
 
     await page.goto('/overview')
@@ -718,14 +766,14 @@ test.describe('overview', () => {
     await expect(page).toHaveURL(/\/projects\/p-research\/gantt$/)
 
     await page.goto('/overview')
-    await section(page, 'Next 6 weeks')
+    await section(page, 'Project timeline')
       .getByRole('list', { name: /^Projects,/ })
       .getByRole('link', { name: 'Community Event' })
       .click()
     await expect(page).toHaveURL(/\/projects\/p-event\/gantt$/)
 
     await page.goto('/overview')
-    await section(page, 'Next 6 weeks').getByRole('link', { name: 'Open Timeline' }).click()
+    await section(page, 'Project timeline').getByRole('link', { name: 'Open Timeline' }).click()
     await expect(page).toHaveURL(/\/timeline$/)
 
     // A task row (its title, or anywhere on the row) opens the modal through ?task=.
@@ -753,7 +801,7 @@ test.describe('overview', () => {
     page,
   }) => {
     await openApp(page, '/overview')
-    const upcoming = section(page, 'Upcoming tasks')
+    const due = dueTasks(page)
     await expect(taskRow(page, 't-proto')).toBeVisible()
     await expectBadge(page, 6, 3)
 
@@ -765,21 +813,26 @@ test.describe('overview', () => {
     await expect(metric(page, 'soon')).toHaveText('8')
     await expect(metric(page, 'overdue')).toHaveText('3')
     await expectBadge(page, 5, 3)
-    // The next task slides into the eighth place: 8 shown of 11.
-    await expect(upcoming.getByText('Showing 8 of 11')).toBeVisible()
-    await expect(taskRow(page, 'c-3')).toBeVisible()
+    await expect
+      .poll(() => rowIds(due))
+      .toEqual(['t-report', 'c-2', 'e-venue', 't-personas', 'c-1'])
+    await expect(page.getByRole('radio', { name: 'Needs attention 5' })).toBeVisible()
+    await expect(dueDays(page).first()).toHaveAccessibleName(/, 2 tasks due$/)
     await expect(toast(page, 'Marked as done')).toContainText('Review prototype')
     await expect.poll(() => storedStatus(page, 't-proto')).toBe('done')
     // Progress follows the leaf task that is now done: 3 of 9.
     await expect(
-      section(page, 'Active projects').getByRole('progressbar', { name: 'Research progress' }),
+      section(page, 'Project progress').getByRole('progressbar', { name: 'Research progress' }),
     ).toHaveAttribute('aria-valuetext', '33% · 3 of 9 tasks done')
 
     await toast(page, 'Marked as done').getByRole('button', { name: 'Undo' }).click()
     await expect(taskRow(page, 't-proto')).toBeVisible()
     await expect(metric(page, 'open')).toHaveText('15')
     await expect(metric(page, 'soon')).toHaveText('9')
-    await expect(upcoming.getByText('Showing 8 of 12')).toBeVisible()
+    await expect
+      .poll(() => rowIds(due))
+      .toEqual(['t-report', 'c-2', 'e-venue', 't-proto', 't-personas', 'c-1'])
+    await expect(dueDays(page).first()).toHaveAccessibleName(/, 3 tasks due$/)
     await expect.poll(() => storedStatus(page, 't-proto')).toBe('todo')
     await expectBadge(page, 6, 3)
 
@@ -837,22 +890,20 @@ test.describe('overview', () => {
     await expect(metric(page, 'active')).toHaveText('1')
     await expect(metric(page, 'open')).toHaveText('0')
     await expect(metric(page, 'overdue')).not.toHaveClass(/text-danger/)
-    const project = section(page, 'Active projects').getByRole('listitem')
+    const project = section(page, 'Project progress').getByRole('listitem')
     await expect(project).toContainText('我的第一個專案 First project')
     await expect(project).toContainText('No tasks')
-    await expect(section(page, 'Upcoming tasks')).toContainText('No tasks yet')
-    await expect(
-      section(page, 'Upcoming tasks').getByRole('button', { name: 'New task' }),
-    ).toBeVisible()
+    await expect(dueTasks(page)).toContainText('No tasks yet')
+    await expect(dueTasks(page).getByRole('button', { name: 'New task' })).toBeVisible()
     await expect(section(page, 'Upcoming milestones')).toContainText(
       'No milestones in the next 30 days',
     )
-    await expect(section(page, 'Next 6 weeks')).toContainText(
+    await expect(section(page, 'Project timeline')).toContainText(
       'Nothing scheduled in the next 6 weeks',
     )
 
-    // The empty Upcoming tasks section starts a task from here.
-    await section(page, 'Upcoming tasks').getByRole('button', { name: 'New task' }).click()
+    // The empty task list starts a task from here.
+    await dueTasks(page).getByRole('button', { name: 'New task' }).click()
     await expect(newTaskModal(page)).toBeVisible()
   })
 
@@ -875,12 +926,12 @@ test.describe('overview', () => {
     // The archived project's overdue task is nowhere: not in the numbers, not in a list.
     await expect(metric(page, 'open')).toHaveText('0')
     await expect(metric(page, 'overdue')).toHaveText('0')
-    await expect(section(page, 'Active projects')).toContainText('No active projects')
-    await expect(section(page, 'Active projects')).toContainText(
+    await expect(section(page, 'Project progress')).toContainText('No active projects')
+    await expect(section(page, 'Project progress')).toContainText(
       'Completed and archived projects are on the Projects page.',
     )
-    await expect(section(page, 'Upcoming tasks')).toContainText('Nothing due in the next 7 days')
-    await expect(section(page, 'Next 6 weeks')).toHaveCount(0)
+    await expect(dueTasks(page)).toContainText('Nothing due in the next 7 days')
+    await expect(section(page, 'Project timeline')).toHaveCount(0)
   })
 })
 
@@ -909,7 +960,7 @@ test.describe('overview · timeline of a slipped project', () => {
         tasks: [{ id: 'q-1', title: 'Far away', due: 400 }],
       },
     ])
-    const timeline = section(page, 'Next 6 weeks')
+    const timeline = section(page, 'Project timeline')
     const rows = timeline.getByRole('list', { name: /^Projects,/ }).getByRole('listitem')
     await expect(rows).toHaveCount(1)
     await expect(rows.first()).toContainText('Slipped launch')
@@ -1044,6 +1095,10 @@ test.describe('my tasks', () => {
     await expect(metric(page, 'soon')).toHaveText('6')
     await expect(metric(page, 'overdue')).toHaveText('1')
     await expect(taskRow(page, 's-span-far')).toHaveCount(0)
+    await expect.poll(() => rowIds(dueTasks(page))).toEqual(['s-overdue', 's-due', 's-span-due'])
+    const days = await dueIdsByDay(page)
+    expect(days.flat()).toHaveLength(6)
+    expect(days.flat()).not.toContain('s-span-far')
 
     // Its Due soon card leads to the filter, which agrees with the Overview, not with Today.
     await page.goto('/my-tasks/all?due=soon')
@@ -1508,7 +1563,7 @@ test.describe('a large workspace', () => {
     ]
   }
 
-  test('the Overview stays at a glance: eight tasks, eight projects, the real totals', async ({
+  test('the Overview stays at a glance: one page of tasks, eight projects, the real totals', async ({
     page,
   }) => {
     test.slow()
@@ -1517,15 +1572,24 @@ test.describe('a large workspace', () => {
     await expect(metric(page, 'open')).toHaveText('315')
     await expect(metric(page, 'overdue')).toHaveText('63')
     await expect(metric(page, 'soon')).toHaveText('129')
-    const projects = section(page, 'Active projects')
+    const projects = section(page, 'Project progress')
     await expect(projects.getByRole('listitem')).toHaveCount(8)
     await expect(projects.getByRole('link', { name: '+3 more projects' })).toBeVisible()
-    const upcoming = section(page, 'Upcoming tasks')
-    await expect(upcoming.locator('[data-task-row]')).toHaveCount(8)
-    await expect(upcoming.getByText('Showing 8 of 192')).toBeVisible()
+    // Overdue + today in the list, a page at a time; the next 7 days are counted on the chart.
+    const due = dueTasks(page)
+    await expect(due.locator('[data-task-row]')).toHaveCount(6)
+    await expect(due.getByText('Showing 1–6 of 126')).toBeVisible()
+    const perDay = await dueDays(page).evaluateAll((days) =>
+      days.map((day) =>
+        Number(/(\d+) tasks? due$/.exec(day.getAttribute('aria-label') ?? '')?.[1]),
+      ),
+    )
+    // Today (63) is in both: 126 overdue or today + 66 in the days after = 192.
+    expect(perDay[0]).toBe(63)
+    expect(perDay.slice(1).reduce((sum, count) => sum + count, 0)).toBe(66)
     await expectBadge(page, 126, 63)
     await expect(
-      section(page, 'Next 6 weeks').getByText(
+      section(page, 'Project timeline').getByText(
         '7 active projects with nothing scheduled in these weeks',
       ),
     ).toBeVisible()
@@ -1602,6 +1666,19 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(taskRow(page, 't-report')).toBeVisible()
       expect(await lowContrastText(page), 'Overview').toEqual([])
 
+      // With a day, an empty day and Overdue picked (tinted column, dimmed bars, other titles).
+      for (const [name, label] of [
+        [/^Today, /, 'Overview · today picked'],
+        [/November 5, 2026,/, 'Overview · a day picked'],
+        [/November 8, 2026,/, 'Overview · an empty day picked'],
+        [/^Overdue /, 'Overview · Overdue picked'],
+      ] as const) {
+        await page.getByRole('radio', { name }).click()
+        await expect(page.getByRole('radio', { name })).toBeChecked()
+        await page.mouse.move(0, 0)
+        expect(await lowContrastText(page), label).toEqual([])
+      }
+
       await page.getByRole('link', { name: 'View all in My Tasks' }).click()
       await expect(page).toHaveURL(/\/my-tasks\/all$/)
       await expect(taskRow(page, 't-report')).toBeVisible()
@@ -1619,3 +1696,235 @@ for (const scheme of ['light', 'dark'] as const) {
     })
   })
 }
+
+// ---------------------------------------------------------------------------
+// Overview: the deadline chart, the status donut and the layout
+// ---------------------------------------------------------------------------
+
+/** The status legend's rows as numbers: To Do, In Progress, Done. */
+async function statusCounts(page: Page): Promise<number[]> {
+  // Each row reads label, count, share.
+  const counts = await page
+    .getByRole('list', { name: 'Tasks by status' })
+    .getByRole('listitem')
+    .evaluateAll((rows) => rows.map((row) => row.querySelectorAll('span')[1]?.textContent))
+  return counts.map(Number)
+}
+
+/** The number printed in the middle of the donut. */
+async function statusTotal(page: Page): Promise<number> {
+  const text = (await section(page, 'Task status').textContent()) ?? ''
+  return Number(/(\d+)Total tasks/.exec(text)?.[1])
+}
+
+/** How many tasks of one project today's bar stacks (the segment's share of the bar). */
+function todaySegment(page: Page, projectId: string): Promise<string> {
+  return dueDays(page)
+    .first()
+    .locator(`[data-project="${projectId}"]`)
+    .evaluate((segment) => getComputedStyle(segment).flexGrow)
+}
+
+test.describe('Overview date filters', () => {
+  test('keyboard reaches the last day and keeps it selected through the modal; Clear goes back', async ({
+    page,
+  }) => {
+    await openApp(page, '/overview')
+    const group = page.getByRole('radiogroup', { name: 'Filter tasks by due date' })
+    const attention = group.getByRole('radio', { name: 'Needs attention 6' })
+    await attention.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(group.getByRole('radio', { name: 'Overdue 3' })).toBeFocused()
+    await page.keyboard.press('End')
+    const last = group.getByRole('radio', { name: /November 11, 2026, 1 task due/ })
+    await expect(last).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(last).toBeChecked()
+    await expect.poll(() => rowIds(dueTasks(page))).toEqual(['e-catering'])
+    await page.keyboard.press('ArrowLeft')
+    await expect(group.getByRole('radio', { name: /November 10, 2026/ })).toBeFocused()
+    await openButton(page, 'e-catering').click()
+    await expect(editModal(page, 'Catering quote')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(last).toBeChecked()
+    await expect(openButton(page, 'e-catering')).toBeVisible()
+    await page.keyboard.press('Shift+Tab')
+    await group.getByRole('radio', { name: 'Overdue 3' }).click()
+    await expect.poll(() => rowIds(dueTasks(page))).toEqual(['t-report', 'c-2', 'e-venue'])
+
+    const clear = page.getByRole('button', { name: 'Clear date filter' })
+    await clear.focus()
+    await page.keyboard.press('Enter')
+    await expect(clear).toHaveCount(0)
+    await expect(attention).toBeChecked()
+    await expect
+      .poll(() => rowIds(dueTasks(page)))
+      .toEqual(['t-report', 'c-2', 'e-venue', 't-proto', 't-personas', 'c-1'])
+  })
+
+  test('a project in the chart legend can be reached by keyboard: it stands out and Enter opens it', async ({
+    page,
+  }) => {
+    await openApp(page, '/overview')
+    const chart = section(page, 'Upcoming deadlines')
+    const research = chart.getByRole('link', { name: /^Research/ })
+    const otherSegment = dueDays(page).first().locator('[data-project="p-cjk"]')
+    await expect(otherSegment).toHaveCSS('opacity', '1')
+    await dueDays(page).last().focus()
+    await page.keyboard.press('Tab')
+    await expect(research).toBeFocused()
+    await expect(otherSegment).toHaveCSS('opacity', '0.25')
+    await expect(dueDays(page).first().locator('[data-project="p-research"]')).toHaveCSS(
+      'opacity',
+      '1',
+    )
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/projects\/p-research\/list$/)
+  })
+
+  test('an empty day starts a dated task and refreshes the chart and list', async ({ page }) => {
+    await openApp(page, '/overview')
+    const dayButton = page.getByRole('radio', { name: /November 8, 2026/ })
+    await dayButton.click()
+    await expect(page.getByText('Nothing due on Nov 8')).toBeVisible()
+    await page.getByRole('button', { name: 'Add task for Nov 8' }).click()
+    const modal = newTaskModal(page)
+    await expect(modal.getByRole('button', { name: /Due date: Sunday, November 8/ })).toBeVisible()
+    await titleBox(modal).fill('Set up demo')
+    await modal.getByRole('button', { name: /^Project:/ }).click()
+    await page.getByRole('menuitemradio', { name: 'Community Event' }).click()
+    await modal.getByRole('button', { name: 'Create task' }).click()
+    await expect(modal).toBeHidden()
+    await expect(dayButton).toHaveAccessibleName(/1 task due/)
+    await expect(dueTasks(page).getByText('Set up demo')).toBeVisible()
+    await expect(metric(page, 'soon')).toHaveText('10')
+  })
+
+  test('pages the whole list and one day, then clamps the page after marking the last task done', async ({
+    page,
+  }) => {
+    const tasks = Array.from({ length: 7 }, (_, i) => ({
+      id: 'due' + i,
+      title: 'Due ' + i,
+      due: 0,
+    }))
+    await openApp(page, '/overview', [
+      { id: 'one', name: 'One', tasks: [...tasks, { id: 'late', title: 'Late task', due: -1 }] },
+    ])
+    const next = page.getByRole('button', { name: 'Next tasks' })
+    await expect(page.getByText('Showing 1–6 of 8')).toBeVisible()
+    await next.click()
+    await expect(page.getByText('Showing 7–8 of 8')).toBeVisible()
+    await page.getByRole('radio', { name: /^Today,/ }).click()
+    await expect(page.getByText('Showing 1–6 of 7')).toBeVisible()
+    await next.click()
+    await expect(page.getByText('Showing 7–7 of 7')).toBeVisible()
+    await expect(taskRow(page, 'due6')).toBeVisible()
+    await statusButton(page, 'due6').click()
+    await page.getByRole('menuitemradio', { name: /Done/ }).click()
+    await expect(taskRow(page, 'due0')).toBeVisible()
+    await expect(page.getByRole('radio', { name: /^Today,.*6 tasks due/ })).toBeChecked()
+    await expect(next).toHaveCount(0)
+  })
+})
+
+test.describe('Overview figures and layout', () => {
+  test('the donut legend adds up to the total; a task done moves legend, progress, bar and numbers; Undo restores them', async ({
+    page,
+  }) => {
+    await openApp(page, '/overview')
+    const progress = section(page, 'Project progress').getByRole('progressbar', {
+      name: 'Research progress',
+    })
+    const expectFigures = async (
+      legend: number[],
+      percent: string,
+      today: number,
+      research: string,
+      open: string,
+      soon: string,
+    ) => {
+      await expect.poll(() => statusCounts(page)).toEqual(legend)
+      expect(legend.reduce((sum, count) => sum + count, 0)).toBe(await statusTotal(page))
+      await expect(progress).toHaveAttribute('aria-valuetext', percent)
+      await expect(dueDays(page).first()).toHaveAccessibleName(new RegExp(`, ${today} tasks due$`))
+      await expect.poll(() => todaySegment(page, 'p-research')).toBe(research)
+      await expect(metric(page, 'open')).toHaveText(open)
+      await expect(metric(page, 'soon')).toHaveText(soon)
+    }
+    await expectFigures([13, 2, 3], '22% · 2 of 9 tasks done', 3, '2', '15', '9')
+    expect(await statusTotal(page)).toBe(18)
+
+    await statusButton(page, 't-proto', 'To Do').click()
+    await page.getByRole('menuitemradio', { name: 'Done' }).click()
+    await expectFigures([12, 2, 4], '33% · 3 of 9 tasks done', 2, '1', '14', '8')
+
+    await toast(page, 'Marked as done').getByRole('button', { name: 'Undo' }).click()
+    await expectFigures([13, 2, 3], '22% · 2 of 9 tasks done', 3, '2', '15', '9')
+  })
+
+  test('"Needs attention" is the sidebar badge, before and after a task is done', async ({
+    page,
+  }) => {
+    await openApp(page, '/overview')
+    const chip = (count: number) =>
+      page.getByRole('radio', { name: `Needs attention ${count}`, exact: true })
+    await expect(chip(6)).toBeVisible()
+    await expectBadge(page, 6, 3)
+    await statusButton(page, 't-report').click()
+    await page.getByRole('menuitemradio', { name: 'Done' }).click()
+    await expect(chip(5)).toBeVisible()
+    await expectBadge(page, 5, 2)
+  })
+
+  test('projects of the same colour are told apart by name in a day’s tooltip', async ({
+    page,
+  }) => {
+    await openApp(page, '/overview', [
+      {
+        id: 'one',
+        name: 'Alpha studies',
+        color: 'violet',
+        tasks: [{ id: 'a', title: 'A', due: 1 }],
+      },
+      {
+        id: 'two',
+        name: 'Beta launch',
+        color: 'violet',
+        tasks: [
+          { id: 'b', title: 'B', due: 1 },
+          { id: 'c', title: 'C', due: 1 },
+        ],
+      },
+    ])
+    await page.getByRole('radio', { name: /November 5, 2026, 3 tasks due/ }).hover()
+    const tooltip = page.getByRole('tooltip')
+    await expect(tooltip).toContainText('Thu, Nov 5 · 3 tasks due')
+    await expect(tooltip).toContainText(/Alpha studies\s*1/)
+    await expect(tooltip).toContainText(/Beta launch\s*2/)
+    const chart = section(page, 'Upcoming deadlines')
+    await expect(chart.getByRole('link', { name: /^Alpha studies/ })).toBeVisible()
+    await expect(chart.getByRole('link', { name: /^Beta launch/ })).toBeVisible()
+  })
+
+  for (const width of [1280, 1440]) {
+    for (const sidebarCollapsed of [false, true]) {
+      test(`no sideways scrolling at ${width}px, sidebar ${sidebarCollapsed ? 'collapsed' : 'open'}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 })
+        await openApp(page, '/overview', seedProjects(), { ...PREFERENCES, sidebarCollapsed })
+        await expect(section(page, 'Project timeline')).toBeVisible()
+        const sidebar = await page.getByRole('complementary', { name: 'Sidebar' }).boundingBox()
+        expect((sidebar?.width ?? 0) < 100).toBe(sidebarCollapsed)
+        expect(
+          await page.evaluate(() =>
+            [document.documentElement, document.querySelector('[data-slot="page"]')].map(
+              (element) => (element ? element.scrollWidth - element.clientWidth : -1),
+            ),
+          ),
+        ).toEqual([0, 0])
+      })
+    }
+  }
+})

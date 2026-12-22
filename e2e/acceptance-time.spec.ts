@@ -700,10 +700,10 @@ test.describe('Week start: Gantt, Timeline and Overview headers follow the prefe
       await expect(page.locator(`main [title="Week of ${first}"]`)).toHaveCount(1)
       await expect(page.locator(`main [title="Week of ${other}"]`)).toHaveCount(0)
 
-      // (4) Overview "Next 6 weeks": the window starts on the week's first day.
+      // (4) Overview "Project timeline": the window starts on the week's first day.
       await page.goto('/overview')
       const mini = page.locator('section', {
-        has: page.getByRole('heading', { name: 'Next 6 weeks' }),
+        has: page.getByRole('heading', { name: 'Project timeline' }),
       })
       await expect(
         mini.getByText(weekStartsOn === 1 ? 'Nov 2 – Dec 13' : 'Nov 1 – Dec 12'),

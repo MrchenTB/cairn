@@ -105,6 +105,8 @@
   --text-title--line-height: var(--line-height-title);
   --text-display: var(--font-size-display);
   --text-display--line-height: var(--line-height-display);
+  --text-figure: var(--font-size-figure);
+  --text-figure--line-height: var(--line-height-figure);
 
   /* radii (rounded-sm/md/lg/xl) and elevation (shadow-panel/popover/modal/drag) */
   --radius-sm: var(--radius-sm);

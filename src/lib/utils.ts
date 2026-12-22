@@ -8,7 +8,7 @@ import { extendTailwindMerge } from 'tailwind-merge'
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ['micro', 'meta', 'ui', 'body', 'heading', 'title', 'display'],
+      text: ['micro', 'meta', 'ui', 'body', 'heading', 'title', 'display', 'figure'],
       shadow: ['panel', 'popover', 'modal', 'drag'],
       ease: ['enter', 'exit', 'move'],
       animate: ['breathe', 'fade-in-delayed'],

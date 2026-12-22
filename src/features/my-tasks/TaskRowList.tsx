@@ -1,5 +1,5 @@
 /**
- * A list of cross-project task rows (My Tasks tabs, Overview "Upcoming tasks"): resolves each
+ * A list of cross-project task rows (My Tasks tabs, Overview due tasks): resolves each
  * row's project and parent, changes statuses in place (useTaskStatusChange) and opens the Task
  * Modal through the URL. Arrow Up / Down move between rows.
  */
