@@ -1,39 +1,56 @@
-/** Building blocks shared by the Overview sections: heading row, quiet links, empty notes. */
+/** Building blocks shared by the Overview sections: panel, heading row, quiet links, empty notes. */
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
+/** The one panel look of the Overview. */
+export const panel = 'rounded-lg border border-subtle bg-surface'
+
 export interface OverviewSectionProps {
   title: string
+  /** A small control right after the title (e.g. "Clear"). */
+  titleAction?: ReactNode
   /** Shown next to the title (tabular, tertiary). */
   count?: number
-  /** Short muted qualifier after the title, e.g. "Next 7 days". */
+  /** Short muted qualifier after the title, e.g. "Next 30 days". */
   hint?: ReactNode
   /** Right side of the heading row (a SectionLink). */
   action?: ReactNode
+  /** `data-slot` of the section. */
+  slot?: string
+  /** No panel of its own: the section is a part of a joined panel. */
+  bare?: boolean
   children: ReactNode
   className?: string
 }
 
-/** A titled block of the Overview: 13px/600 heading, optional count and hint, one quiet link. */
+/** A titled block of the Overview: 14px/600 heading, optional count and hint, one quiet link. */
 export function OverviewSection({
   title,
+  titleAction,
   count,
   hint,
   action,
+  slot,
+  bare = false,
   children,
   className,
 }: OverviewSectionProps) {
   const headingId = useId()
   return (
-    <section aria-labelledby={headingId} className={cn('flex min-w-0 flex-col', className)}>
-      <div className="flex h-8 items-center justify-between gap-3">
+    <section
+      aria-labelledby={headingId}
+      data-slot={slot}
+      className={cn('flex min-w-0 flex-col px-5 py-4', !bare && panel, className)}
+    >
+      <div className="flex h-8 shrink-0 items-center justify-between gap-3">
         <div className="flex min-w-0 items-baseline gap-2">
-          <h2 id={headingId} className="shrink-0 text-ui font-semibold text-fg">
+          <h2 id={headingId} className="shrink-0 text-body font-semibold text-fg">
             {title}
           </h2>
+          {titleAction ? <span className="shrink-0 self-center">{titleAction}</span> : null}
           {count !== undefined ? (
             <span className="text-meta text-fg-tertiary tabular-nums">{count}</span>
           ) : null}
@@ -41,7 +58,7 @@ export function OverviewSection({
         </div>
         {action ? <div className="flex shrink-0 items-center">{action}</div> : null}
       </div>
-      <div className="mt-1 flex min-w-0 flex-col">{children}</div>
+      <div className="mt-2 flex min-w-0 flex-1 flex-col">{children}</div>
     </section>
   )
 }

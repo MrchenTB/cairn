@@ -3,15 +3,15 @@
  * overviewMetrics, progressByProject, rollupRange); this module only selects, limits and lays
  * out their results for the dashboard.
  */
-import { isOpenTask, type MyTasksBuckets } from '@/domain/buckets'
+import { UPCOMING_WINDOW_DAYS, isOpenTask, type MyTasksBuckets } from '@/domain/buckets'
 import { addDays, diffDays, isISODate, maxDate, minDate, startOfWeek } from '@/domain/dates'
 import { compareMilestones } from '@/domain/hierarchy'
 import { rollupRange } from '@/domain/scheduling'
-import type { ISODate, Milestone, Project, Task, WorkspaceData } from '@/domain/types'
+import type { ISODate, Milestone, Project, Task, TaskStatus, WorkspaceData } from '@/domain/types'
 
-/** Rows in "Upcoming tasks" and "Upcoming milestones", and projects in "Active projects". */
-export const UPCOMING_TASKS_LIMIT = 8
-export const UPCOMING_MILESTONES_LIMIT = 8
+/** Rows per page of the due-tasks list, milestone rows and project progress rows. */
+export const DUE_TASKS_PAGE = 6
+export const UPCOMING_MILESTONES_LIMIT = 5
 export const ACTIVE_PROJECTS_LIMIT = 8
 /** "Upcoming milestones" window: today … today + 30 days. */
 export const MILESTONE_WINDOW_DAYS = 30
@@ -19,23 +19,109 @@ export const MILESTONE_WINDOW_DAYS = 30
 export const TIMELINE_WEEKS = 6
 export const TIMELINE_ROWS_LIMIT = 8
 
-export interface UpcomingTasks {
-  /** Overdue first, then due today, then the next 7 days (each in My Tasks order). */
-  tasks: Task[]
-  /** All tasks in those three buckets (tasks.length is capped by the limit). */
-  total: number
+/** Preserve My Tasks order before paging. No single My Tasks tab has just these three groups. */
+export function upcomingTasks(buckets: MyTasksBuckets): Task[] {
+  return [...buckets.overdue, ...buckets.today, ...buckets.upcoming]
+}
+
+/** Completing the last visible task can remove the last page. Always show a valid slice. */
+export function taskPage(tasks: Task[], requested: number, limit = DUE_TASKS_PAGE) {
+  const total = tasks.length
+  const last = Math.max(0, Math.ceil(total / limit) - 1)
+  const current = Math.min(requested, last)
+  const start = current * limit
+  return { tasks: tasks.slice(start, start + limit), total, current, last, start }
+}
+
+/** Build from the full buckets before the preview cap. Scheduled spans count only on their due date. */
+export function deadlineDays(buckets: MyTasksBuckets, today: ISODate) {
+  const days = Array.from({ length: UPCOMING_WINDOW_DAYS + 1 }, (_, offset) => ({
+    date: addDays(today, offset),
+    tasks: [] as Task[],
+    counts: new Map<string, number>(),
+  }))
+  const byDate = new Map(days.map((day) => [day.date, day]))
+  for (const tasks of [buckets.today, buckets.upcoming]) {
+    for (const task of tasks) {
+      const day = task.dueDate && byDate.get(task.dueDate)
+      if (!day) continue
+      day.tasks.push(task)
+      day.counts.set(task.projectId, (day.counts.get(task.projectId) ?? 0) + 1)
+    }
+  }
+  return days
+}
+export type DeadlineDay = ReturnType<typeof deadlineDays>[number]
+
+/** A day's (or period's) task counts per project, in the order of `projects` (the user's). */
+export function projectParts(counts: ReadonlyMap<string, number>, projects: readonly Project[]) {
+  return projects.flatMap((project) => {
+    const count = counts.get(project.id)
+    return count ? [{ project, count }] : []
+  })
 }
 
 /**
- * The tasks the Overview lists. "View all in My Tasks" opens the All tab: its Overdue / Today /
- * Upcoming sections reproduce this order and these counts (no single bucket tab does).
+ * Gridline values of a count axis, from 0 upwards in a 1 / 2 / 5 × 10ⁿ step: at most four steps,
+ * the top one at or above `peak`. Without any count only the baseline and 1.
  */
-export function upcomingTasks(
-  buckets: MyTasksBuckets,
-  limit: number = UPCOMING_TASKS_LIMIT,
-): UpcomingTasks {
-  const all = [...buckets.overdue, ...buckets.today, ...buckets.upcoming]
-  return { tasks: all.slice(0, Math.max(0, limit)), total: all.length }
+export function axisTicks(peak: number): number[] {
+  if (peak <= 0) return [0, 1]
+  for (let magnitude = 1; ; magnitude *= 10) {
+    for (const base of [1, 2, 5]) {
+      const step = base * magnitude
+      const steps = Math.ceil(peak / step)
+      if (steps <= 4) return Array.from({ length: steps + 1 }, (_, index) => index * step)
+    }
+  }
+}
+
+const STATUS_ORDER: readonly TaskStatus[] = ['todo', 'in_progress', 'done']
+
+/** Status distribution of every task (any level) in non-archived projects (`buckets.all`). */
+export function taskStatusBreakdown(buckets: MyTasksBuckets) {
+  const counts: Record<TaskStatus, number> = { todo: 0, in_progress: 0, done: 0 }
+  for (const task of buckets.all) counts[task.status]++
+  const total = buckets.all.length
+  return {
+    total,
+    items: STATUS_ORDER.map((status) => ({
+      status,
+      count: counts[status],
+      share: total === 0 ? 0 : counts[status] / total,
+    })),
+  }
+}
+
+/** A rounded percentage that never claims "none" or "all" when that is not so. */
+export function shareLabel(count: number, total: number): string {
+  if (count <= 0 || total <= 0) return '0%'
+  const percent = Math.round((count / total) * 100)
+  if (percent === 0) return '<1%'
+  if (percent === 100 && count < total) return '>99%'
+  return `${percent}%`
+}
+
+/** The smallest part of the ring a non-zero count takes, so that it can be seen. */
+const MIN_ARC = 0.02
+
+/**
+ * Donut geometry as fractions of the ring (0–1), one arc per count, clockwise from the start.
+ * Small non-zero counts are widened to MIN_ARC; the largest arc gives up the excess.
+ */
+export function donutArcs(counts: readonly number[]): { start: number; length: number }[] {
+  const total = counts.reduce((sum, count) => sum + count, 0)
+  const lengths = counts.map((count) => (count > 0 ? Math.max(count / total, MIN_ARC) : 0))
+  if (total > 0) {
+    const largest = lengths.indexOf(Math.max(...lengths))
+    lengths[largest] -= lengths.reduce((sum, length) => sum + length, 0) - 1
+  }
+  let start = 0
+  return lengths.map((length) => {
+    const arc = { start, length }
+    start += length
+    return arc
+  })
 }
 
 /** Own-property lookup: ids are data, never Object.prototype keys. */
@@ -122,7 +208,7 @@ export type ProjectTiming =
   | { kind: 'none' }
 
 /**
- * Which date the Active projects row shows. A due date the user set always wins; without one the
+ * Which date a project's timeline row shows. A due date the user set always wins; without one the
  * row may show the roll-up of the project's tasks and milestones, but labelled as derived — an
  * unset deadline must never look like a chosen one.
  */
@@ -241,6 +327,9 @@ export interface TimelineRow {
   placed: PlacedSpan | null
   /** Set when an end of `span` is worked out from tasks / milestones, not the project's own. */
   derived: DerivedFrom | null
+  /** That end of `span` is the project's own date (not worked out from its work). */
+  startSet: boolean
+  endSet: boolean
   /** The project's milestones inside the window, by date. */
   milestones: Milestone[]
 }
@@ -303,7 +392,15 @@ export function miniTimeline(
       .filter((m) => isISODate(m.date) && m.date >= window.start && m.date <= window.end)
       .sort(compareMilestones)
     if (placed || inWindow.length > 0) {
-      qualified.push({ project, span, placed, derived, milestones: inWindow })
+      qualified.push({
+        project,
+        span,
+        placed,
+        derived,
+        startSet: span !== null && span.start === validDate(project.startDate),
+        endSet: span !== null && span.end === validDate(project.dueDate),
+        milestones: inWindow,
+      })
     }
   }
   return {

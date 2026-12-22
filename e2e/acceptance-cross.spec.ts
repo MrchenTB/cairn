@@ -354,6 +354,32 @@ function stored(page: Page): Promise<StoredWorkspace> {
 
 const pageHeading = (page: Page, name: string) => page.getByRole('heading', { name, level: 1 })
 const section = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
+/** The Overview's task list: what needs attention, or the day picked in the deadline chart. */
+const dueTasks = (page: Page) => page.locator('[data-slot="due-tasks"]')
+/** The deadline chart's eight days, today first. */
+const dueDays = (page: Page) =>
+  page
+    .getByRole('radiogroup', { name: 'Filter tasks by due date' })
+    .getByRole('radio', { name: /tasks? due$/ })
+
+/** The task ids each of the eight days lists (every day here fits on one page); ends cleared. */
+async function dueIdsByDay(page: Page): Promise<(string | null)[][]> {
+  const days = dueDays(page)
+  await expect(days).toHaveCount(8)
+  const result: (string | null)[][] = []
+  for (let index = 0; index < 8; index++) {
+    const radio = days.nth(index)
+    await radio.click()
+    await expect(radio).toBeChecked()
+    const count = Number(
+      /(\d+) tasks? due$/.exec((await radio.getAttribute('aria-label')) ?? '')?.[1],
+    )
+    await expect(dueTasks(page).locator('[data-task-row]')).toHaveCount(count)
+    result.push(await rowIds(dueTasks(page)))
+  }
+  await page.getByRole('button', { name: 'Clear date filter' }).click()
+  return result
+}
 const taskRow = (page: Page, id: string) => page.locator(`[data-task-row="${id}"]`)
 const metric = (page: Page, name: 'active' | 'open' | 'soon' | 'overdue') =>
   page.locator(`[data-metric="${name}"] dd`)
@@ -397,7 +423,7 @@ async function progressEverywhere(page: Page): Promise<Record<string, Record<str
   }
   await goVia(page, 'Overview')
   await expect(pageHeading(page, 'Overview')).toBeVisible()
-  const active = section(page, 'Active projects')
+  const active = section(page, 'Project progress')
   for (const id of Object.keys(PROGRESS)) {
     // Only active projects are listed on the Overview.
     if (await active.getByRole('link', { name: NAMES[id], exact: true }).count()) {
@@ -509,7 +535,7 @@ test.describe('AC-10: progress', () => {
     // The other pages follow in the same session (one store, no reload).
     await goVia(page, 'Overview')
     await expect(
-      section(page, 'Active projects').getByRole('progressbar', { name: 'Research progress' }),
+      section(page, 'Project progress').getByRole('progressbar', { name: 'Research progress' }),
     ).toHaveAttribute('aria-valuetext', '36% · 4 of 11 tasks done')
     await goVia(page, 'Projects')
     await expect(
@@ -551,7 +577,7 @@ test.describe('AC-10: progress', () => {
     )
     await goVia(page, 'Overview')
     await expect(
-      section(page, 'Active projects').getByRole('progressbar', {
+      section(page, 'Project progress').getByRole('progressbar', {
         name: 'Business Development progress',
       }),
     ).toHaveAttribute('aria-valuetext', '100% · 1 of 1 tasks done')
@@ -559,7 +585,7 @@ test.describe('AC-10: progress', () => {
     // Stored really: reload shows the same numbers.
     await page.reload()
     await expect(
-      section(page, 'Active projects').getByRole('progressbar', { name: 'Research progress' }),
+      section(page, 'Project progress').getByRole('progressbar', { name: 'Research progress' }),
     ).toHaveAttribute('aria-valuetext', '36% · 4 of 11 tasks done')
   })
 })
@@ -694,7 +720,13 @@ test.describe('AC-11: My Tasks', () => {
     // and every done task with a past date count for nothing.
     await expectMetrics(page, 5, 14, 8, 2)
     await expectBadge(page, 4, 2)
-    await expect(section(page, 'Upcoming tasks').getByText('Showing 8 of 10')).toBeVisible()
+    // 10 open tasks are overdue, due today or due in the next 7 days: 4 in the list at once
+    // (overdue + today), the rest day by day.
+    await expect(page.getByRole('radio', { name: 'Needs attention 4' })).toBeChecked()
+    const attention = await rowIds(dueTasks(page))
+    expect(attention).toEqual(['t-report', 'e-venue', 't-proto', 't-personas'])
+    const later = (await dueIdsByDay(page)).slice(1).flat()
+    expect(attention.length + later.length).toBe(10)
 
     // /my-tasks opens on Today.
     await page.getByRole('link', { name: 'View all in My Tasks' }).click()
@@ -1346,7 +1378,7 @@ test.describe('AC-11 / AC-12: one source of truth across pages', () => {
     page,
   }) => {
     await openApp(page, '/overview')
-    const mini = section(page, 'Next 6 weeks')
+    const mini = section(page, 'Project timeline')
     await expect(mini.getByText('Nov 2 – Dec 13')).toBeVisible() // Monday to Sunday
 
     await page.goto('/settings/appearance')
@@ -1519,7 +1551,7 @@ test.describe('AC-10: progress from another page', () => {
     }
     // The Overview shows no progress bar for the empty project, only the words.
     await goVia(page, 'Overview')
-    const row = section(page, 'Active projects')
+    const row = section(page, 'Project progress')
       .getByRole('listitem')
       .filter({ has: page.getByRole('link', { name: 'Business Development', exact: true }) })
     await expect(row).toContainText('No tasks')
@@ -1559,11 +1591,11 @@ test.describe('AC-10: progress from another page', () => {
 })
 
 test.describe('AC-12: the Overview mini timeline', () => {
-  test('AC-12: the Overview "Next 6 weeks" draws the same dates as the Timeline', async ({
+  test('AC-12: the Overview "Project timeline" draws the same dates as the Timeline', async ({
     page,
   }) => {
     await openApp(page, '/overview')
-    const mini = section(page, 'Next 6 weeks')
+    const mini = section(page, 'Project timeline')
     await expect(mini.getByText('Nov 2 – Dec 13')).toBeVisible()
     // Window = Monday Nov 2 … Sunday Dec 13 = 42 days. Percentages -> days.
     const spans = await mini.getByRole('listitem').evaluateAll((items) =>
@@ -1704,11 +1736,14 @@ test.describe('§4.2 / §4.3 / §4.8 / §4.10: the pages, part by part', () => {
 
     // The four numbers come from the hand-counted data and say what they count.
     await expectMetrics(page, 5, 14, 8, 2)
-    await expect(page.locator('[data-metric="soon"] dt')).toHaveText('Due soon · next 7 days')
+    await expect(page.locator('[data-metric="soon"] a')).toHaveAccessibleName('Due soon')
+    await expect(page.locator('[data-metric="soon"] [data-scope]')).toHaveText(
+      'Today + next 7 days',
+    )
 
     // Active projects: active only (not completed, not archived), in project order, each with
     // its own progress (AC-10); the section's link shows them all.
-    const active = section(page, 'Active projects')
+    const active = section(page, 'Project progress')
     await expect(active.getByRole('listitem')).toHaveText([
       /^Research/,
       /^Community Event/,
@@ -1722,17 +1757,18 @@ test.describe('§4.2 / §4.3 / §4.8 / §4.10: the pages, part by part', () => {
     await expect(main.getByText('Website redesign')).toHaveCount(0)
     await expect(main.getByText('Legacy migration')).toHaveCount(0)
 
-    // Upcoming tasks (overdue, today and the next 7 days, most urgent first) and Upcoming
-    // milestones (today … 30 days, by date); an archived project's items are never in them.
-    expect(await rowIds(section(page, 'Upcoming tasks'))).toEqual([
-      't-report',
-      'e-venue',
-      't-proto',
-      't-personas',
-      't-cluster',
-      't-synth',
-      'e-invite',
-      't-survey',
+    // The task list (overdue and today), each of the next 7 days, and Upcoming milestones
+    // (today … 30 days, by date); an archived project's items are never in them.
+    expect(await rowIds(dueTasks(page))).toEqual(['t-report', 'e-venue', 't-proto', 't-personas'])
+    expect(await dueIdsByDay(page)).toEqual([
+      ['t-proto', 't-personas'],
+      ['t-cluster'],
+      ['t-synth'],
+      ['e-invite'],
+      [],
+      ['t-survey'],
+      ['c-slides'],
+      ['e-catering'],
     ])
     const milestones = section(page, 'Upcoming milestones')
     await expect(milestones.getByRole('listitem')).toHaveText([
@@ -1756,7 +1792,7 @@ test.describe('§4.2 / §4.3 / §4.8 / §4.10: the pages, part by part', () => {
     await expect(page).toHaveURL(/\/projects$/)
     await expect(pageHeading(page, 'Projects')).toBeVisible()
     await goVia(page, 'Overview')
-    await section(page, 'Active projects').getByRole('link', { name: 'Community Event' }).click()
+    await section(page, 'Project progress').getByRole('link', { name: 'Community Event' }).click()
     await expect(page).toHaveURL(/\/projects\/p-event\/(list|board|gantt)$/)
     await expect(pageHeading(page, 'Community Event')).toBeVisible()
     await goVia(page, 'Overview')
@@ -1765,7 +1801,7 @@ test.describe('§4.2 / §4.3 / §4.8 / §4.10: the pages, part by part', () => {
       .click()
     await expect(page).toHaveURL(/\/projects\/p-biz\/gantt/)
     await goVia(page, 'Overview')
-    await section(page, 'Next 6 weeks').getByRole('link', { name: 'Open Timeline' }).click()
+    await section(page, 'Project timeline').getByRole('link', { name: 'Open Timeline' }).click()
     await expect(page).toHaveURL(/\/timeline$/)
     await expect(pageHeading(page, 'Timeline')).toBeVisible()
   })
@@ -1811,7 +1847,7 @@ test.describe('§4.2 / §4.3 / §4.8 / §4.10: the pages, part by part', () => {
     await expect(row.getByRole('img', { name: 'Priority: Urgent' })).toBeVisible()
     await goVia(page, 'Overview')
     await expect(taskRow(page, 't-report').getByRole('button', { name: renamed })).toBeVisible()
-    await section(page, 'Upcoming tasks').getByRole('link', { name: 'Research' }).first().click()
+    await dueTasks(page).getByRole('link', { name: 'Research' }).first().click()
     await expect(pageHeading(page, 'Research')).toBeVisible()
     const views = page.getByRole('navigation', { name: 'Project views' })
     await views.getByRole('link', { name: 'List', exact: true }).click()
@@ -1871,7 +1907,7 @@ test.describe('§4.2 / §4.3 / §4.8 / §4.10: the pages, part by part', () => {
     await expectMetrics(page, 5, 15, 9, 2)
     // …and Business Development has its first task: 0%, a real zero.
     expect(
-      await progressText(section(page, 'Active projects'), 'Business Development progress'),
+      await progressText(section(page, 'Project progress'), 'Business Development progress'),
     ).toBe('0% · 0 of 1 tasks done')
   })
 
@@ -1962,7 +1998,7 @@ test.describe('§4.2 / §4.3 / §4.8 / §4.10: the pages, part by part', () => {
     // Subtasks still point at their parent, so the leaf counts (AC-10) are the same as before…
     await goVia(page, 'Overview')
     await expectMetrics(page, 5, 14, 8, 2)
-    const active = section(page, 'Active projects')
+    const active = section(page, 'Project progress')
     for (const id of ['p-research', 'p-event', 'p-roadmap', 'p-biz', 'p-launch']) {
       expect(await progressText(active, `${NAMES[id]} progress`)).toBe(expectedText(id))
     }
@@ -2047,7 +2083,7 @@ async function expectResearchProgress(page: Page, done: number, total: number): 
   ).toHaveAttribute('aria-valuetext', text)
   await goVia(page, 'Overview')
   await expect(
-    section(page, 'Active projects').getByRole('progressbar', { name: 'Research progress' }),
+    section(page, 'Project progress').getByRole('progressbar', { name: 'Research progress' }),
   ).toHaveAttribute('aria-valuetext', text)
   await goVia(page, 'Projects')
   await expect(
@@ -2257,9 +2293,10 @@ test.describe('AC-11 / AC-12: a project that is deleted', () => {
     await goVia(page, 'Overview')
     await expectMetrics(page, 4, 10, 6, 1)
     await expect(
-      section(page, 'Active projects').getByRole('link', { name: 'Community Event' }),
+      section(page, 'Project progress').getByRole('link', { name: 'Community Event' }),
     ).toHaveCount(0)
-    await expect(section(page, 'Upcoming tasks')).not.toContainText('Send invitations')
+    await expect(dueTasks(page)).not.toContainText('Send invitations')
+    expect((await dueIdsByDay(page)).flat()).not.toContain('e-invite')
 
     await goVia(page, 'Timeline')
     await expect(barOf(page, 'p-research')).toBeVisible()
@@ -2312,7 +2349,7 @@ test.describe('AC-11 / AC-12: the day rolls over while the app stays open', () =
   }) => {
     // Sunday, November 8: the window is Monday Nov 2 - Sunday Dec 13 until midnight.
     await openApp(page, '/overview', seedProjects(), '2026-11-08T23:59:40+08:00')
-    const mini = section(page, 'Next 6 weeks')
+    const mini = section(page, 'Project timeline')
     await expect(mini.getByText('Nov 2 – Dec 13')).toBeVisible()
     await page.clock.fastForward(60_000)
     await expect(mini.getByText('Nov 9 – Dec 20')).toBeVisible()

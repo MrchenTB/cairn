@@ -1,5 +1,5 @@
 /**
- * One 36px cross-project task row (My Tasks, Overview "Upcoming tasks"): status menu (changes the
+ * One 36px cross-project task row (My Tasks, Overview due tasks): status menu (changes the
  * status in place), the title — prefixed with "Parent ›" for subtasks — which opens the Task
  * Modal and covers the whole row as its click target, the project (dot + name, a link to the
  * project), the priority glyph and the due date in the shared bucket language.

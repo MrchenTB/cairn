@@ -445,7 +445,7 @@ async function checkAllInner(
   await expect(page.locator('[data-metric="overdue"] dd'), `${label}: Overview overdue`).toHaveText(
     String(exp.overdue),
   )
-  const activeSection = region(page, 'Active projects')
+  const activeSection = region(page, 'Project progress')
   for (const id of exp.active) {
     await expectProgress(
       activeSection,

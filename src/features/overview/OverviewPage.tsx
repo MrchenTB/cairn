@@ -1,11 +1,10 @@
 /**
- * /overview — the default home. Calm summary of the workspace from real store data: four
- * text-first metrics, active projects with leaf-task progress, upcoming tasks (overdue → today →
- * next 7 days) and milestones (next 30 days), plus a tiny read-only "Next 6 weeks" timeline that
- * leads to the full Timeline. An empty workspace gets a welcome with "Create project".
- * Every definition comes from src/domain (buckets, progress, roll-up).
+ * /overview — the default home, a dashboard over real store data: four headline numbers, project
+ * progress and task status, the deadlines of the next 7 days with the tasks behind them, and the
+ * project timeline with upcoming milestones. An empty workspace gets a welcome with "Create
+ * project". Every definition comes from src/domain (buckets, progress, roll-up).
  */
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useUIStore } from '@/app/uiStore'
 import { LogoMark } from '@/components/brand/Logo'
@@ -23,22 +22,31 @@ import {
   useWorkspaceData,
   useWorkspaceStatus,
 } from '@/data/hooks'
-import { bucketPopulation, myTasks, overviewMetrics } from '@/domain/buckets'
+import { myTasks, overviewMetrics, type MyTasksBuckets } from '@/domain/buckets'
 import { formatDate } from '@/domain/dates'
 import { progressByProject } from '@/domain/progress'
+import type { ISODate, Project } from '@/domain/types'
 import { taskCountsByProject } from '@/features/projects/projectStats'
-import { ActiveProjects } from './ActiveProjects'
+import { cn } from '@/lib/utils'
+import { DeadlineChart } from './DeadlineChart'
+import { DueTasks } from './DueTasks'
 import { MetricStrip } from './MetricStrip'
 import { MiniTimeline } from './MiniTimeline'
 import {
+  deadlineDays,
   miniTimeline,
   projectTimings,
+  taskStatusBreakdown,
   timelineWindow,
   upcomingMilestones,
-  upcomingTasks,
 } from './overviewModel'
+import { panel } from './OverviewSection'
+import { ProjectProgress } from './ProjectProgress'
+import { TaskStatus } from './TaskStatus'
 import { UpcomingMilestones } from './UpcomingMilestones'
-import { UpcomingTasks } from './UpcomingTasks'
+
+/** Two columns from 54rem of page body; one, in reading order, below. */
+const COLUMNS = 'grid grid-cols-1 gap-4 @[54rem]/page:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]'
 
 export function OverviewPage() {
   const { status, loadError } = useWorkspaceStatus()
@@ -75,7 +83,14 @@ function Overview() {
   )
   const metrics = useMemo(() => overviewMetrics(data, today), [data, today])
   const buckets = useMemo(() => myTasks(data, today), [data, today])
-  const upcoming = useMemo(() => upcomingTasks(buckets), [buckets])
+  const overdueByProject = useMemo(() => {
+    const totals = new Map<string, number>()
+    for (const { projectId } of buckets.overdue) {
+      totals.set(projectId, (totals.get(projectId) ?? 0) + 1)
+    }
+    return totals
+  }, [buckets])
+  const breakdown = useMemo(() => taskStatusBreakdown(buckets), [buckets])
   const progress = useMemo(() => progressByProject(data), [data])
   const milestones = useMemo(() => upcomingMilestones(data, today), [data, today])
   const timeline = useMemo(
@@ -84,7 +99,6 @@ function Overview() {
   )
   const counts = useMemo(() => taskCountsByProject(data), [data])
   const timings = useMemo(() => projectTimings(data, active), [data, active])
-  const hasTasks = useMemo(() => bucketPopulation(data).length > 0, [data])
   const hasAnyProject = Object.keys(data.projects).length > 0
 
   if (!hasAnyProject) {
@@ -118,23 +132,86 @@ function Overview() {
           </Button>
         }
       />
-      <PageBody className="@container gap-8 pt-3">
+      <PageBody className="@container/page gap-4">
         <MetricStrip metrics={metrics} />
-        <ActiveProjects
-          projects={active}
-          progress={progress}
-          counts={counts}
-          timings={timings}
-          today={today}
-          hasOtherProjects={Object.keys(data.projects).length > active.length}
-        />
-        {/* Two columns only when each has room for a subtask title next to project and date. */}
-        <div className="grid gap-8 @[58rem]:grid-cols-2">
-          <UpcomingTasks upcoming={upcoming} hasTasks={hasTasks} openCount={metrics.openTasks} />
-          <UpcomingMilestones milestones={milestones} projects={data.projects} today={today} />
+        <div className={COLUMNS}>
+          <ProjectProgress
+            projects={active}
+            progress={progress}
+            counts={counts}
+            overdue={overdueByProject}
+            hasOtherProjects={Object.keys(data.projects).length > active.length}
+          />
+          <TaskStatus breakdown={breakdown} />
         </div>
-        {active.length > 0 ? <MiniTimeline timeline={timeline} today={today} /> : null}
+        {/* Keyed by the day: the selection starts over when "today" moves on. */}
+        <Deadlines
+          key={today}
+          buckets={buckets}
+          today={today}
+          projects={projects}
+          openCount={metrics.openTasks}
+        />
+        <div className={COLUMNS}>
+          {active.length > 0 ? (
+            <MiniTimeline timeline={timeline} timings={timings} today={today} />
+          ) : null}
+          <UpcomingMilestones
+            milestones={milestones}
+            projects={data.projects}
+            today={today}
+            className={active.length > 0 ? undefined : 'col-span-full'}
+          />
+        </div>
       </PageBody>
     </PageContainer>
+  )
+}
+
+/** The deadline chart and the tasks behind its selection: one panel, one shared selection. */
+function Deadlines({
+  buckets,
+  today,
+  projects,
+  openCount,
+}: {
+  buckets: MyTasksBuckets
+  today: ISODate
+  projects: readonly Project[]
+  openCount: number
+}) {
+  const days = useMemo(() => deadlineDays(buckets, today), [buckets, today])
+  const [filter, setFilter] = useState('attention')
+  const [page, setPage] = useState(0)
+  const select = (next: string) => {
+    setFilter(next)
+    setPage(0)
+  }
+  return (
+    <div
+      className={cn(
+        panel,
+        'grid grid-cols-1 @[54rem]/page:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]',
+      )}
+    >
+      <DeadlineChart
+        days={days}
+        projects={projects}
+        attention={buckets.overdue.length + buckets.today.length}
+        overdue={buckets.overdue.length}
+        value={filter}
+        onChange={select}
+      />
+      <DueTasks
+        buckets={buckets}
+        days={days}
+        value={filter}
+        onClear={() => select('attention')}
+        page={page}
+        onPage={setPage}
+        openCount={openCount}
+        className="border-t border-subtle @[54rem]/page:border-t-0 @[54rem]/page:border-l"
+      />
+    </div>
   )
 }
